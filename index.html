@@ -104,6 +104,11 @@ nav .add{width:60px;height:60px;border-radius:50%;background:var(--in);color:#06
 .sheet[data-type=tr] .btn.primary{background:var(--tr);color:#071a33}
 .sheet[data-type=tr] .chip.on,.accchips .chip.on{background:var(--tr);border-color:var(--tr);color:#071a33}
 .accchips{margin:8px 0 14px}
+header{position:relative}
+.syncdot{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 18px);font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--line);color:var(--mut)}
+.syncdot::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px;background:currentColor}
+.syncdot.synced{color:var(--in)}.syncdot.saving,.syncdot.connecting{color:var(--tr)}.syncdot.offline{color:#f0b340}.syncdot.error{color:var(--out)}
+.sycode{font-size:28px;font-weight:700;letter-spacing:3px;text-align:center;padding:14px;border:1px dashed var(--line);border-radius:14px;margin:6px 0 10px;font-variant-numeric:tabular-nums}
 .lbl.accq{font-size:14px;text-transform:none;letter-spacing:0;color:var(--tx);font-weight:600;margin-top:4px}
 .trc{color:var(--tr)}
 .accs div{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -172,6 +177,7 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
 <body>
 <header>
   <h1 id="title">MONEY TRACKER</h1>
+  <span class="syncdot" id="syncDot" hidden></span>
   <div class="monthbar" id="monthbar">
     <button id="prevM" aria-label="Previous month">‹</button>
     <span id="monthLabel"></span>
@@ -272,7 +278,7 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
     <div class="feat"><div class="ic">🎯</div><div><b>Savings goals</b><span>Saving for a phone, a trip, or an emergency fund? Set a target and the app tells you how much to save each week.</span></div></div>
     <div class="feat"><div class="ic">🧮</div><div><b>Budgets (optional)</b><span>Set a monthly limit for food, shopping or anything else, and get a warning before you overspend.</span></div></div>
     <div class="feat"><div class="ic">⚖️</div><div><b>Balance sheet</b><span>Your cash plus savings, minus your debts = your real net worth.</span></div></div>
-    <div class="feat"><div class="ic">🔒</div><div><b>Private, just for you</b><span>Your records stay on your phone only. No account, no server, nobody else can see them. Add a PIN lock in Settings.</span></div></div>
+    <div class="feat"><div class="ic">🔒</div><div><b>Private, or shared with a partner</b><span>Your records stay on your phone. No account needed. Tracking money with someone? Turn on sync in Settings and see each other's records on both phones. Add a PIN lock too.</span></div></div>
     <div class="feat"><div class="ic">💾</div><div><b>Backup and Excel</b><span>Export a backup anytime, or a CSV you can open in Excel.</span></div></div>
 
     <div class="install" id="installTip"></div>
@@ -321,7 +327,17 @@ function load() {
 function fixCats(c) {
   for (const t of ['in', 'out']) c[t] = (c[t] || []).filter(x => x !== 'Other' && x !== 'Iba pa');
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); window.syncPush?.(); }
+// sync.js calls this after records changed on another phone.
+window.afterRemote = () => {
+  if (editing) editing = (editing.from ? S.transfers : S.tx).find(x => x.id === editing.id) || editing;
+  if (dCur) { dCur = S.debts.find(x => x.id === dCur.id) || dCur; if (dMode === 'detail' && !$('#dsheet').hidden) openDebtDetail(dCur); }
+  if (gCur) { gCur = S.goals.find(x => x.id === gCur.id) || gCur; if (gMode === 'detail' && !$('#gsheet').hidden) openGoalDetail(gCur); }
+  // Don't redraw under someone who is typing; redraw when they leave the field.
+  const a = document.activeElement;
+  if (a && $('#main').contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) { a.addEventListener('blur', () => setTimeout(render, 0), { once: true }); return; }
+  render();
+};
 
 // ---------- helpers ----------
 const fmt = n => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -684,13 +700,14 @@ function setHTML() {
     <form class="budget" id="budgetForm"><input class="in" id="bCat" list="bCats" placeholder="Category, e.g. Food" maxlength="40"><input class="in" id="bAmt" inputmode="decimal" placeholder="₱ per month"><button>Set</button></form>
     <datalist id="bCats">${S.cats.out.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
   </section>
+  ${window.syncCard ? window.syncCard() : ''}
   <section class="card"><h3>PIN lock</h3>
     <p class="muted">${S.pin ? 'On. The app asks for your PIN every time you open it.' : 'Off. Set a PIN so only you can open the app.'}</p>
     <button class="btn" id="setPin">${S.pin ? 'Change PIN' : 'Set PIN'}</button>
     ${S.pin ? '<button class="btn ghost" id="rmPin">Remove PIN</button>' : ''}
   </section>
   <section class="card"><h3>Backup</h3>
-    <p class="muted">Your data is saved only on this phone. Nothing is sent to a server. Export a backup now and then.</p>
+    <p class="muted">${S.sync ? 'Your records are synced to your shared book and also saved on this phone. A backup file is still handy.' : 'Your data is saved only on this phone. Nothing is sent to a server. Export a backup now and then.'}</p>
     <button class="btn" id="exp">Export backup (.json)</button>
     <button class="btn ghost" id="imp">Import backup</button>
     <button class="btn ghost" id="csv">Export CSV (for Excel)</button>
@@ -1220,7 +1237,7 @@ $('#main').addEventListener('click', e => {
     case 'imp': $('#impFile').click(); break;
     case 'wipe':
       if (!S.tx.length && !S.debts.length && !S.goals.length && S.start == null) { toast('Nothing to clear'); break; }
-      if (confirm(`Clear ${S.tx.length} record${S.tx.length === 1 ? '' : 's'}, ${S.debts.length} debt${S.debts.length === 1 ? '' : 's'}, ${S.goals.length} savings goal${S.goals.length === 1 ? '' : 's'} and your starting money? Your balance goes back to zero.`) && confirm('Last check: this cannot be undone. Clear everything?')) {
+      if (confirm(`Clear ${S.tx.length} record${S.tx.length === 1 ? '' : 's'}, ${S.debts.length} debt${S.debts.length === 1 ? '' : 's'}, ${S.goals.length} savings goal${S.goals.length === 1 ? '' : 's'} and your starting money? Your balance goes back to zero.${S.sync ? ' This clears them on your partner\'s phone too.' : ''}`) && confirm('Last check: this cannot be undone. Clear everything?')) {
         S.tx = []; S.debts = []; S.goals = []; S.transfers = []; S.start = null;
         S.accounts.forEach(a => a.start = 0); save();
         view = 'home'; month = today().slice(0, 7); render(); window.scrollTo(0, 0);
@@ -1285,7 +1302,9 @@ $('#main').addEventListener('submit', e => {
     save(); render(); toast(`${b ? b.cat : cat} budget: ${fmt(lim)} a month`);
     return;
   }
-  const f = e.target, type = f.dataset.type, v = clean(f.querySelector('input').value);
+  const f = e.target, type = f.dataset.type;
+  if (!S.cats[type]) return; // other forms (e.g. sync) handle themselves
+  const v = clean(f.querySelector('input').value);
   if (!v) return;
   if (S.cats[type].some(c => c.toLowerCase() === v.toLowerCase())) { toast('Already in the list'); return; }
   S.cats[type].push(v); save(); render(); toast('Added');
@@ -1408,5 +1427,6 @@ if (S.pin) showLock('unlock');
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+<script type="module" src="sync.js"></script>
 </body>
 </html>
