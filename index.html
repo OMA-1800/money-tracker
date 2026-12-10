@@ -308,7 +308,10 @@ function load() {
   if (!Array.isArray(s.goals)) s.goals = [];
   if (!Array.isArray(s.transfers)) s.transfers = [];
   // Accounts: where the money is. Older data had one starting amount; it becomes Cash.
-  if (!Array.isArray(s.accounts) || !s.accounts.length) {
+  if ((!Array.isArray(s.accounts) || !s.accounts.length) && s.start == null && !s.tx.length && !s.debts.length) {
+    // New user: start with Cash only; they tap the others they use during setup.
+    s.accounts = [{ id: 'cash', name: 'Cash', start: 0 }];
+  } else if (!Array.isArray(s.accounts) || !s.accounts.length) {
     s.accounts = [
       { id: 'cash', name: 'Cash', start: s.start || 0 },
       { id: 'gcash', name: 'GCash', start: 0 },
@@ -406,6 +409,23 @@ function accBal(id) {
 }
 const cashBal = () => S.accounts.reduce((a, x) => a + accBal(x.id), 0);
 const startTotal = () => S.accounts.reduce((a, x) => a + (x.start || 0), 0);
+// Common places people in the PH keep money: quick picks when adding accounts.
+const ACC_PICKS = ['Cash', 'GCash', 'Maya', 'BPI', 'BDO', 'Metrobank', 'UnionBank', 'Security Bank', 'Landbank', 'GoTyme', 'SeaBank', 'RCBC'];
+const accByName = n => S.accounts.find(a => a.name.toLowerCase() === n.toLowerCase());
+// A readable id for a new account ("Maya" → "maya"), unless it's taken.
+const accId = n => { const s = n.toLowerCase().replace(/[^a-z0-9]/g, ''); return s && !S.accounts.some(a => a.id === s) ? s : uid(); };
+// Chips under an "add account" box: tap one to fill in the name.
+const accFillChips = input => {
+  const left = ACC_PICKS.filter(n => !accByName(n));
+  return left.length ? `<div class="chips" style="margin-top:8px">${left.map(n => `<button type="button" class="chip" data-fillacc="${input}" data-name="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>` : '';
+};
+// Keep amounts typed in the first-time setup when the card is redrawn.
+function keepSetupAmounts() {
+  document.querySelectorAll('#startForm [data-start]').forEach(i => {
+    const a = S.accounts.find(x => x.id === i.dataset.start), raw = i.value.replace(/[,₱\s]/g, ''), v = raw ? parseAmt(raw) : 0;
+    if (a && v >= 0) a.start = v;
+  });
+}
 const accName = id => (S.accounts.find(a => a.id === id) || { name: '?' }).name;
 const defAcc = () => (S.accounts.some(a => a.id === S.lastAcc) ? S.lastAcc : S.accounts[0].id);
 const accChips = (sel, attr) => S.accounts.map(a => `<button type="button" class="chip ${a.id === sel ? 'on' : ''}" ${attr}="${a.id}">${esc(a.name)}</button>`).join('');
@@ -480,20 +500,27 @@ function homeHTML() {
   const recent = m.slice().sort(cmp).slice(0, 5);
   const setup = S.start == null ? `
   <section class="card">
-    <h3>How much money do you have right now?</h3>
-    <p class="muted">Enter how much is in each one. Leave it empty if it's zero. Your balance will count up and down from here.</p>
+    <h3>Let's set up your money</h3>
+    <div class="lbl" style="margin-top:4px">1. Where do you keep your money?</div>
+    <p class="muted" style="margin:2px 0 8px">Tap all that apply.</p>
+    <div class="chips accchips">${[...new Set([...ACC_PICKS, ...S.accounts.map(a => a.name)].map(n => n.toLowerCase()))].map(l => {
+      const a = accByName(l), name = a ? a.name : ACC_PICKS.find(n => n.toLowerCase() === l);
+      return `<button type="button" class="chip ${a ? 'on' : ''}" data-pickacc="${esc(name)}">${a ? '✓ ' : ''}${esc(name)}</button>`;
+    }).join('')}</div>
+    <form class="addcat" id="setupAccForm" style="margin-bottom:16px"><input class="in" id="setupAccName" maxlength="24" placeholder="Not listed? Type it, e.g. Alkansya"><button>Add</button></form>
+    <div class="lbl">2. How much is in each one right now?</div>
+    <p class="muted" style="margin:2px 0 8px">Leave it empty if it's zero. Your balance counts up and down from here.</p>
     <form id="startForm">${S.accounts.map(a => `
       <label class="accedit" style="grid-template-columns:1fr 1.2fr"><span>${esc(a.name)}</span><input class="in" data-start="${a.id}" inputmode="decimal" placeholder="₱0.00" value="${a.start ? a.start : ''}"></label>`).join('')}
       <button class="btn primary">Set starting money</button>
     </form>
-    <p class="muted" style="margin:14px 0 8px">Keep money somewhere else? Type it here to add it to the list above:</p>
-    <form class="addcat" id="setupAccForm"><input class="in" id="setupAccName" maxlength="24" placeholder="e.g. Maya, BDO, Alkansya"><button>Add</button></form>
   </section>` : '';
   const accCard = `<section class="card"><h3>Where your money is</h3><div class="accs">
     ${S.accounts.map(a => { const b = accBal(a.id); return `<div><span>${esc(a.name)}</span><span class="${b < -EPS ? 'neg' : ''}">${sfmt(b)}</span></div>`; }).join('')}
     <div class="tot"><span>Total</span><span>${sfmt(cashBal())}</span></div></div>
     <div class="lbl" style="margin:14px 0 8px">Add where you keep money</div>
     <form class="budget" id="homeAccForm"><input class="in" id="homeAccName" maxlength="24" placeholder="Name, e.g. Maya"><input class="in" id="homeAccAmt" inputmode="decimal" placeholder="₱ in it now"><button>Add</button></form>
+    ${accFillChips('homeAccName')}
     ${S.accounts.length > 1 ? '<button class="btn ghost" id="newTransfer">⇄ Move money between accounts</button>' : ''}</section>`;
   const due = dueSoon();
   const remind = due.length ? `
@@ -691,6 +718,7 @@ function setHTML() {
       <button class="btn">Save accounts</button>
     </form>
     <form class="addcat" id="newAccForm" style="margin-top:12px"><input class="in" id="newAccName" placeholder="New account, e.g. Maya, BDO" maxlength="24"><button>Add</button></form>
+    ${accFillChips('newAccName')}
   </section>`
     + catBlock('in', 'Income sources', 'New source…')
     + catBlock('out', 'Expense categories', 'New category…') + `
@@ -1188,6 +1216,19 @@ document.querySelectorAll('nav [data-v]').forEach(b => b.onclick = () => { view 
 $('#main').addEventListener('click', e => {
   const dc = e.target.closest('[data-debt]');
   if (dc) { openDebtDetail(S.debts.find(d => d.id === dc.dataset.debt)); return; }
+  const pick = e.target.closest('[data-pickacc]');
+  if (pick) {
+    // First-time setup: tap an account to add it, tap again to remove it.
+    keepSetupAmounts();
+    const n = pick.dataset.pickacc, a = accByName(n);
+    if (!a) S.accounts.push({ id: accId(n), name: n, start: 0 });
+    else if (S.accounts.length <= 1) { toast('Pick at least one'); return; }
+    else if (accUsed(a.id)) { toast(`${a.name} has records, so it stays`); return; }
+    else S.accounts = S.accounts.filter(x => x !== a);
+    save(); render(); return;
+  }
+  const fill = e.target.closest('[data-fillacc]');
+  if (fill) { const i = $('#' + fill.dataset.fillacc); i.value = fill.dataset.name; (fill.dataset.fillacc === 'homeAccName' ? $('#homeAccAmt') : i).focus(); return; }
   const trb = e.target.closest('[data-tr]');
   if (trb) { openSheet(S.transfers.find(t => t.id === trb.dataset.tr)); return; }
   const dela = e.target.closest('[data-delacc]');
@@ -1285,12 +1326,10 @@ $('#main').addEventListener('submit', e => {
     const amtInp = e.target.id === 'homeAccForm' ? $('#homeAccAmt') : null;
     const raw = amtInp ? amtInp.value.replace(/[,₱\s]/g, '') : '', st = raw ? parseAmt(raw) : 0;
     if (!(st >= 0)) { shake(amtInp); toast('Enter a valid amount'); return; }
-    // Keep amounts already typed in the first-time setup form.
-    const typed = {}; document.querySelectorAll('#startForm [data-start]').forEach(i => typed[i.dataset.start] = i.value);
-    S.accounts.push({ id: uid(), name: n, start: st });
+    keepSetupAmounts();
+    S.accounts.push({ id: accId(n), name: n, start: st });
     if (S.start != null) S.start = startTotal();
     save(); render(); toast(`Added ${n}${st ? ' with ' + fmt(st) : ''}`);
-    document.querySelectorAll('#startForm [data-start]').forEach(i => { if (typed[i.dataset.start]) i.value = typed[i.dataset.start]; });
     return;
   }
   if (e.target.id === 'budgetForm') {
