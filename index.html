@@ -98,6 +98,8 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
 .two2 .btn{margin-top:0}
 .check{display:flex;align-items:center;gap:10px;font-size:14px;margin:2px 0 8px}
 .check input{width:20px;height:20px;accent-color:var(--in)}
+.check.loan{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin:-4px 0 14px}
+.sheet[data-type=out] .check input{accent-color:var(--out)}
 .btn{display:block;width:100%;padding:14px;border-radius:14px;border:0;background:var(--card2);color:var(--tx);font:inherit;font-weight:600;margin-top:8px}
 .btn.primary{background:var(--in);color:#06281a}
 .sheet[data-type=out] .btn.primary{background:var(--out);color:#2a0606}
@@ -182,6 +184,7 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
       <button type="button" data-type="out">− Expense</button>
     </div>
     <label class="amt"><span>₱</span><input id="amt" inputmode="decimal" placeholder="0.00"></label>
+    <label class="check loan" id="loanWrap"><input type="checkbox" id="isLoan"><span id="loanLbl"></span></label>
     <div class="lbl" id="catLbl">Where did it come from?</div>
     <input class="in" id="catInput" maxlength="40" list="pastCats" placeholder="Type it here, or tap one below">
     <datalist id="pastCats"></datalist>
@@ -505,11 +508,12 @@ function setHTML() {
 }
 
 // ---------- add / edit income & expense ----------
-let editing = null, sType = 'out';
+let editing = null, sType = 'out', sLoan = false;
 
 function openSheet(t, onDay) {
   editing = t || null;
   sType = t ? t.type : 'out';
+  sLoan = false; $('#isLoan').checked = false;
   $('#catInput').value = t ? t.cat : '';
   $('#amt').value = t ? t.amount : '';
   $('#date').value = t ? t.date : onDay || (month === today().slice(0, 7) ? today() : month + '-01');
@@ -521,24 +525,42 @@ function openSheet(t, onDay) {
   if (!t) setTimeout(() => { if (!$('#sheet').hidden) $('#amt').focus(); }, 60);
 }
 function closeSheet() { $('#sheet').hidden = true; editing = null; }
+// Loan mode: income = money borrowed, expense = paying a debt. Saved to Debts, not as income/expense.
+const unpaid = () => S.debts.filter(d => owed(d) > EPS);
+const findDebt = name => S.debts.find(d => d.lender.toLowerCase() === name.toLowerCase());
 function drawSheet() {
   $('#sheet').dataset.type = sType;
-  $('#catLbl').textContent = sType === 'in' ? 'Where did it come from?' : 'Where did it go?';
-  $('#catInput').placeholder = sType === 'in' ? 'Type where it came from, or tap below' : 'Type what it was for, or tap below';
+  $('#loanWrap').hidden = !!editing;
+  $('#loanLbl').textContent = sType === 'in' ? 'This is borrowed money (a loan)' : 'This is a payment for a debt';
+  if (sLoan) {
+    $('#catLbl').textContent = sType === 'in' ? 'Who did you borrow from?' : 'Which debt are you paying?';
+    $('#catInput').placeholder = 'Type the lender name' + ((sType === 'in' ? S.debts : unpaid()).length ? ', or tap below' : '');
+  } else {
+    $('#catLbl').textContent = sType === 'in' ? 'Where did it come from?' : 'Where did it go?';
+    $('#catInput').placeholder = sType === 'in' ? 'Type where it came from, or tap below' : 'Type what it was for, or tap below';
+  }
   drawChips();
-  // Suggest things typed before (not already quick picks).
-  const past = [...new Set(S.tx.filter(t => t.type === sType && !S.cats[sType].includes(t.cat)).map(t => t.cat))];
+  // Suggest things typed before (not already quick picks), or lender names in loan mode.
+  const past = sLoan ? S.debts.map(d => d.lender)
+    : [...new Set(S.tx.filter(t => t.type === sType && !S.cats[sType].includes(t.cat)).map(t => t.cat))];
   $('#pastCats').innerHTML = past.map(c => `<option value="${esc(c)}">`).join('');
 }
 function drawChips() {
   const cur = clean($('#catInput').value).toLowerCase();
-  $('#catChips').innerHTML = S.cats[sType].map(c => `<button type="button" class="chip ${c.toLowerCase() === cur ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  const chip = (name, extra) => `<button type="button" class="chip ${name.toLowerCase() === cur ? 'on' : ''}" data-cat="${esc(name)}">${esc(name)}${extra || ''}</button>`;
+  let html;
+  if (!sLoan) html = S.cats[sType].map(c => chip(c)).join('');
+  else if (sType === 'in') html = S.debts.map(d => chip(d.lender)).join('');
+  else html = unpaid().map(d => chip(d.lender, ` <small style="opacity:.75">· ${fmt(owed(d))} left</small>`)).join('')
+    || '<p class="empty">You have no unpaid debts.</p>';
+  $('#catChips').innerHTML = html;
 }
+$('#isLoan').addEventListener('change', e => { sLoan = e.target.checked; $('#catInput').value = ''; drawSheet(); });
 $('#catInput').addEventListener('input', drawChips);
 
 $('#txForm').addEventListener('click', e => {
   const seg = e.target.closest('.seg [data-type]');
-  if (seg && seg.dataset.type !== sType) { sType = seg.dataset.type; $('#catInput').value = ''; drawSheet(); return; }
+  if (seg && seg.dataset.type !== sType) { sType = seg.dataset.type; sLoan = false; $('#isLoan').checked = false; $('#catInput').value = ''; drawSheet(); return; }
   const c = e.target.closest('[data-cat]');
   if (c) { $('#catInput').value = c.dataset.cat; drawChips(); }
 });
@@ -547,10 +569,22 @@ $('#txForm').addEventListener('submit', e => {
   const a = parseAmt($('#amt').value);
   if (!(a > 0)) { shake($('#txForm .amt')); $('#amt').focus(); return; }
   const cat = clean($('#catInput').value);
-  if (!cat) { shake($('#catInput')); $('#catInput').focus(); toast(sType === 'in' ? 'Type where it came from' : 'Type what it was for'); return; }
+  if (!cat) { shake($('#catInput')); $('#catInput').focus(); toast(sLoan ? 'Type the lender name' : sType === 'in' ? 'Type where it came from' : 'Type what it was for'); return; }
   const d = $('#date').value || today();
   const time = $('#time').value || nowTime();
   const note = $('#note').value.trim();
+  if (sLoan) {
+    let debt = findDebt(cat);
+    if (sType === 'out') {
+      if (!debt || owed(debt) <= EPS) { shake($('#catInput')); toast(`No unpaid debt to ${cat}`); return; }
+      if (a > owed(debt) + EPS) { shake($('#txForm .amt')); toast(`You only owe ${debt.lender} ${fmt(owed(debt))}`); return; }
+    } else if (!debt) { debt = { id: uid(), lender: cat, entries: [] }; S.debts.push(debt); }
+    debt.entries.push({ id: uid(), kind: sType === 'in' ? 'borrow' : 'pay', amount: a, date: d, time, note, cash: true, ts: Date.now() });
+    save(); closeSheet();
+    month = d.slice(0, 7); render();
+    toast(sType === 'in' ? `Added to Debts: ${debt.lender}` : (owed(debt) > EPS ? `Paid. ${fmt(owed(debt))} left` : `Fully paid ${debt.lender}!`));
+    return;
+  }
   if (editing) Object.assign(editing, { type: sType, amount: a, cat, date: d, time, note });
   else S.tx.push({ id: uid(), type: sType, amount: a, cat, date: d, time, note, ts: Date.now() });
   save(); closeSheet();

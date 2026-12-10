@@ -1,5 +1,5 @@
 // Network-first para laging updated; cache fallback para gumana offline.
-const CACHE = 'money-tracker-v7';
+const CACHE = 'money-tracker-v8';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
