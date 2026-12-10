@@ -104,6 +104,9 @@ nav .add{width:60px;height:60px;border-radius:50%;background:var(--in);color:#06
 .sheet[data-type=tr] .btn.primary{background:var(--tr);color:#071a33}
 .sheet[data-type=tr] .chip.on,.accchips .chip.on{background:var(--tr);border-color:var(--tr);color:#071a33}
 .accchips{margin:8px 0 14px}
+.tray{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;border-top:1px solid var(--line);color:var(--mut);font:inherit;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:14px 0 10px;margin-top:12px;cursor:pointer}
+.tray-ic{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--card2);color:var(--tx);font-size:18px;font-weight:500;letter-spacing:0;line-height:1}
+.tray-body{padding-bottom:4px}
 header{position:relative}
 .syncdot{position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 18px);font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--line);color:var(--mut)}
 .syncdot::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px;background:currentColor}
@@ -518,9 +521,13 @@ function homeHTML() {
   const accCard = `<section class="card"><h3>Where your money is</h3><div class="accs">
     ${S.accounts.map(a => { const b = accBal(a.id); return `<div><span>${esc(a.name)}</span><span class="${b < -EPS ? 'neg' : ''}">${sfmt(b)}</span></div>`; }).join('')}
     <div class="tot"><span>Total</span><span>${sfmt(cashBal())}</span></div></div>
-    <div class="lbl" style="margin:14px 0 8px">Add where you keep money</div>
-    <form class="budget" id="homeAccForm"><input class="in" id="homeAccName" maxlength="24" placeholder="Name, e.g. Maya"><input class="in" id="homeAccAmt" inputmode="decimal" placeholder="₱ in it now"><button>Add</button></form>
-    ${accFillChips('homeAccName')}
+    <button type="button" class="tray" id="toggleAccAdd" aria-expanded="${!S.accAddClosed}">
+      <span>Add where you keep money</span><span class="tray-ic">${S.accAddClosed ? '+' : '−'}</span>
+    </button>
+    ${S.accAddClosed ? '' : `<div class="tray-body">
+      <form class="budget" id="homeAccForm"><input class="in" id="homeAccName" maxlength="24" placeholder="Name, e.g. Maya"><input class="in" id="homeAccAmt" inputmode="decimal" placeholder="₱ in it now"><button>Add</button></form>
+      ${accFillChips('homeAccName')}
+    </div>`}
     ${S.accounts.length > 1 ? '<button class="btn ghost" id="newTransfer">⇄ Move money between accounts</button>' : ''}</section>`;
   const due = dueSoon();
   const remind = due.length ? `
@@ -1265,11 +1272,12 @@ $('#main').addEventListener('click', e => {
     if (confirm(`Remove "${S.cats[type][i]}" from quick picks? Your old records stay as they are.`)) { S.cats[type].splice(+i, 1); save(); render(); }
     return;
   }
-  switch (e.target.id) {
+  switch (e.target.closest('button')?.id || e.target.id) {
     case 'newDebt': openDebtForm('new', null, 'owe'); break;
     case 'newLend': openDebtForm('new', null, 'lent'); break;
     case 'newGoal': openGoalForm('new'); break;
     case 'newTransfer': openSheet(null, null, 'tr'); break;
+    case 'toggleAccAdd': S.accAddClosed = !S.accAddClosed; save(); render(); break;
     case 'showWelcome': showWelcome(); break;
     case 'setPin': showLock('set1'); break;
     case 'rmPin': if (confirm('Remove the PIN lock?')) { S.pin = null; save(); render(); toast('PIN removed'); } break;
