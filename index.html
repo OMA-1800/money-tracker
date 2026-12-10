@@ -13,7 +13,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <title>MONEY TRACKER</title>
 <style>
-:root{--bg:#0f1115;--card:#181b22;--card2:#20242d;--line:#2a2f3a;--tx:#eef0f4;--mut:#8b93a3;--in:#3ddc97;--out:#ff6b6b;--r:18px}
+:root{--tr:#6aa8ff;--bg:#0f1115;--card:#181b22;--card2:#20242d;--line:#2a2f3a;--tx:#eef0f4;--mut:#8b93a3;--in:#3ddc97;--out:#ff6b6b;--r:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
 body{padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom));min-height:100vh;-webkit-user-select:none;user-select:none}
@@ -98,6 +98,19 @@ nav .add{width:60px;height:60px;border-radius:50%;background:var(--in);color:#06
 .seg button{background:none;border:0;color:var(--mut);padding:10px;border-radius:9px;font:inherit;font-weight:600}
 .sheet[data-type=in] .seg [data-type=in]{background:var(--in);color:#06281a}
 .sheet[data-type=out] .seg [data-type=out]{background:var(--out);color:#2a0606}
+.seg3{grid-template-columns:1fr 1fr 1fr}
+.seg3 button{padding:10px 4px;font-size:14px}
+.sheet[data-type=tr] .seg [data-type=tr]{background:var(--tr);color:#071a33}
+.sheet[data-type=tr] .btn.primary{background:var(--tr);color:#071a33}
+.sheet[data-type=tr] .chip.on,.accchips .chip.on{background:var(--tr);border-color:var(--tr);color:#071a33}
+.accchips{margin:8px 0 14px}
+.trc{color:var(--tr)}
+.accs div{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.accs div:first-child{border-top:0;padding-top:0}
+.accs .tot{font-weight:700}
+.accedit{display:grid;grid-template-columns:1.2fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center}
+.accedit input{margin:0;min-width:0}
+.accedit button{background:none;border:0;color:var(--mut);font-size:20px;width:32px;height:44px}
 .amt{display:flex;align-items:center;gap:6px;border-bottom:2px solid var(--line);margin-bottom:16px}
 .amt span{font-size:30px;color:var(--mut)}
 .amt input{flex:1;background:none;border:0;color:var(--tx);font-size:40px;font-weight:700;padding:6px 0;outline:0;min-width:0;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
@@ -190,16 +203,28 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
   <div class="sheet-bg" data-close></div>
   <form class="sheet-body" id="txForm" autocomplete="off">
     <div class="grab"></div>
-    <div class="seg">
+    <div class="seg seg3">
       <button type="button" data-type="in">+ Income</button>
       <button type="button" data-type="out">− Expense</button>
+      <button type="button" data-type="tr">⇄ Transfer</button>
     </div>
     <label class="amt"><span>₱</span><input id="amt" inputmode="decimal" placeholder="0.00"></label>
-    <label class="check loan" id="loanWrap"><input type="checkbox" id="isLoan"><span id="loanLbl"></span></label>
-    <div class="lbl" id="catLbl">Where did it come from?</div>
-    <input class="in" id="catInput" maxlength="40" list="pastCats" placeholder="Type it here, or tap one below">
-    <datalist id="pastCats"></datalist>
-    <div class="chips" id="catChips"></div>
+    <div id="normalRows">
+      <div class="lbl" id="accLbl">Received in</div>
+      <div class="chips accchips" id="accChips"></div>
+      <label class="check loan" id="loanWrap"><input type="checkbox" id="isLoan"><span id="loanLbl"></span></label>
+      <div class="lbl" id="catLbl">Where did it come from?</div>
+      <input class="in" id="catInput" maxlength="40" list="pastCats" placeholder="Type it here, or tap one below">
+      <datalist id="pastCats"></datalist>
+      <div class="chips" id="catChips"></div>
+    </div>
+    <div id="trRows" hidden>
+      <div class="lbl">From</div>
+      <div class="chips accchips" id="trFrom"></div>
+      <div class="lbl">To</div>
+      <div class="chips accchips" id="trTo"></div>
+      <label class="f">Fee (optional)<input id="trFee" inputmode="decimal" placeholder="e.g. 15 for GCash cash-in"></label>
+    </div>
     <div class="two"><label class="f">Date<input type="date" id="date"></label><label class="f">Time<input type="time" id="time"></label></div>
     <label class="f">Note (optional)<input id="note" maxlength="80" placeholder="e.g. lunch with friends"></label>
     <button class="btn primary" type="submit">Save</button>
@@ -240,6 +265,7 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
     <div class="feat"><div class="ic">💸</div><div><b>Track income and expenses</b><span>Record every peso in and out, with the date and time. Takes 5 seconds.</span></div></div>
     <div class="feat"><div class="ic">📊</div><div><b>See where your money comes from and goes</b><span>Monthly breakdown by source (your business, sideline, salary) and by expense (food, transport, bills). Type any name you want.</span></div></div>
     <div class="feat"><div class="ic">🧾</div><div><b>Debt tracker</b><span>Know how much you still owe each person, record payments, and watch the balance go down to zero.</span></div></div>
+    <div class="feat"><div class="ic">🏦</div><div><b>Know where your money is</b><span>Split your money into Cash, GCash, BPI or any account you have, and move money between them (with fees).</span></div></div>
     <div class="feat"><div class="ic">🔔</div><div><b>Payment reminders</b><span>Set a due date for each debt. The app reminds you when it's near, and you can add it to your phone's Calendar.</span></div></div>
     <div class="feat"><div class="ic">🎯</div><div><b>Savings goals</b><span>Saving for a phone, a trip, or an emergency fund? Set a target and the app tells you how much to save each week.</span></div></div>
     <div class="feat"><div class="ic">🧮</div><div><b>Budgets (optional)</b><span>Set a monthly limit for food, shopping or anything else, and get a warning before you overspend.</span></div></div>
@@ -272,6 +298,20 @@ function load() {
   if (!Array.isArray(s.debts)) s.debts = [];
   if (!Array.isArray(s.budgets)) s.budgets = [];
   if (!Array.isArray(s.goals)) s.goals = [];
+  if (!Array.isArray(s.transfers)) s.transfers = [];
+  // Accounts: where the money is. Older data had one starting amount; it becomes Cash.
+  if (!Array.isArray(s.accounts) || !s.accounts.length) {
+    s.accounts = [
+      { id: 'cash', name: 'Cash', start: s.start || 0 },
+      { id: 'gcash', name: 'GCash', start: 0 },
+      { id: 'bpi', name: 'BPI', start: 0 }
+    ];
+  }
+  // Every record belongs to an account; older ones go to the first (Cash).
+  const a0 = s.accounts[0].id;
+  s.tx.forEach(t => { if (!t.acc) t.acc = a0; });
+  s.debts.forEach(d => d.entries.forEach(e => { if (!e.acc) e.acc = a0; }));
+  s.goals.forEach(g => g.entries.forEach(e => { if (!e.acc) e.acc = a0; }));
   fixCats(s.cats);
   return s;
 }
@@ -327,7 +367,24 @@ const debtCash = () => S.debts.reduce((a, d) => a + d.entries.filter(e => e.cash
 const savedIn = g => g.entries.reduce((a, e) => a + (e.kind === 'add' ? e.amount : -e.amount), 0);
 const totalSaved = () => S.goals.reduce((a, g) => a + Math.max(0, savedIn(g)), 0);
 const goalCash = () => S.goals.reduce((a, g) => a + g.entries.filter(e => e.cash).reduce((b, e) => b + (e.kind === 'add' ? -e.amount : e.amount), 0), 0);
-const cashBal = () => (S.start || 0) + sum(S.tx, 'in') - sum(S.tx, 'out') + debtCash() + goalCash();
+// Balance of one account: its starting money plus everything that moved in or out of it.
+function accBal(id) {
+  const a = S.accounts.find(x => x.id === id);
+  let b = a ? a.start || 0 : 0;
+  S.tx.forEach(t => { if (t.acc === id) b += t.type === 'in' ? t.amount : -t.amount; });
+  S.debts.forEach(d => d.entries.forEach(e => { if (e.cash && e.acc === id) b += e.kind === 'borrow' ? e.amount : -e.amount; }));
+  S.goals.forEach(g => g.entries.forEach(e => { if (e.cash && e.acc === id) b += e.kind === 'add' ? -e.amount : e.amount; }));
+  S.transfers.forEach(t => { if (t.to === id) b += t.amount; if (t.from === id) b -= t.amount; });
+  return b;
+}
+const cashBal = () => S.accounts.reduce((a, x) => a + accBal(x.id), 0);
+const startTotal = () => S.accounts.reduce((a, x) => a + (x.start || 0), 0);
+const accName = id => (S.accounts.find(a => a.id === id) || { name: '?' }).name;
+const defAcc = () => (S.accounts.some(a => a.id === S.lastAcc) ? S.lastAcc : S.accounts[0].id);
+const accChips = (sel, attr) => S.accounts.map(a => `<button type="button" class="chip ${a.id === sel ? 'on' : ''}" ${attr}="${a.id}">${esc(a.name)}</button>`).join('');
+// Is an account used by any record? (Used accounts can't be deleted.)
+const accUsed = id => S.tx.some(t => t.acc === id) || S.transfers.some(t => t.from === id || t.to === id)
+  || S.debts.some(d => d.entries.some(e => e.acc === id)) || S.goals.some(g => g.entries.some(e => e.acc === id));
 
 // Budgets (optional): a monthly spending limit per expense category.
 const budgetOf = cat => S.budgets.find(b => b.cat.toLowerCase() === cat.toLowerCase());
@@ -376,7 +433,7 @@ function render() {
 function list(arr) {
   return '<div class="list">' + arr.map(t => `
     <button class="tx" data-id="${t.id}">
-      <div><div class="tc">${esc(t.cat)}</div><div class="tn">${dshort(t.date)}, ${fmtTime(tTime(t))}${t.note ? ' · ' + esc(t.note) : ''}</div></div>
+      <div><div class="tc">${esc(t.cat)}</div><div class="tn">${dshort(t.date)}, ${fmtTime(tTime(t))} · ${esc(accName(t.acc))}${t.note ? ' · ' + esc(t.note) : ''}</div></div>
       <div class="${t.type === 'in' ? 'pos' : 'neg'}">${t.type === 'in' ? '+' : '−'}${fmt(t.amount)}</div>
     </button>`).join('') + '</div>';
 }
@@ -396,9 +453,16 @@ function homeHTML() {
   const setup = S.start == null ? `
   <section class="card">
     <h3>How much money do you have right now?</h3>
-    <p class="muted">Enter your starting money. Your balance will count up and down from here.</p>
-    <form class="addcat" id="startForm"><input class="in" id="startAmt" inputmode="decimal" placeholder="₱0.00"><button>Set</button></form>
+    <p class="muted">Enter how much is in each one. Leave it empty if it's zero. Your balance will count up and down from here.</p>
+    <form id="startForm">${S.accounts.map(a => `
+      <label class="accedit" style="grid-template-columns:1fr 1.2fr"><span>${esc(a.name)}</span><input class="in" data-start="${a.id}" inputmode="decimal" placeholder="₱0.00"></label>`).join('')}
+      <button class="btn primary">Set starting money</button>
+    </form>
   </section>` : '';
+  const accCard = `<section class="card"><h3>Where your money is</h3><div class="accs">
+    ${S.accounts.map(a => { const b = accBal(a.id); return `<div><span>${esc(a.name)}</span><span class="${b < -EPS ? 'neg' : ''}">${sfmt(b)}</span></div>`; }).join('')}
+    <div class="tot"><span>Total</span><span>${sfmt(cashBal())}</span></div></div>
+    <button class="btn ghost" id="newTransfer">⇄ Move money between accounts</button></section>`;
   const due = dueSoon();
   const remind = due.length ? `
   <section class="card remind"><h3>🔔 Payment reminders</h3><div class="list">${due.map(d => {
@@ -415,13 +479,14 @@ function homeHTML() {
   <section class="card hero">
     <div class="lbl">Current balance</div>
     <div class="big ${bal < -EPS ? 'neg' : ''}">${sfmt(bal)}</div>
-    ${S.start != null ? `<p class="muted" style="margin:-10px 0 14px;font-size:13px">Starting money: ${fmt(S.start)}</p>` : ''}
+    ${S.start != null ? `<p class="muted" style="margin:-10px 0 14px;font-size:13px">Starting money: ${fmt(startTotal())}</p>` : ''}
     <div class="row3">
       <div><div class="lbl">Income</div><div class="pos">${fmt(inn)}</div></div>
       <div><div class="lbl">Expenses</div><div class="neg">${fmt(out)}</div></div>
       <div><div class="lbl">Net</div><div class="${net < -EPS ? 'neg' : 'pos'}">${sfmt(net)}</div></div>
     </div>
   </section>
+  ${accCard}
   ${S.debts.length || S.goals.length ? `<section class="card"><h3>Balance sheet</h3>${balanceSheet()}</section>` : ''}
   ${budgets}${goals}
   ${bars('Where the money came from', byCat(m, 'in'), inn, 'in')}
@@ -447,12 +512,23 @@ function goalRow(g) {
   </button>`;
 }
 
+function trList(arr) {
+  return '<div class="list">' + arr.map(t => `
+    <button class="tx" data-tr="${t.id}">
+      <div><div class="tc">${esc(accName(t.from))} → ${esc(accName(t.to))}</div><div class="tn">${dshort(t.date)}, ${fmtTime(tTime(t))} · Transfer${t.fee ? ' · fee ' + fmt(t.fee) : ''}${t.note ? ' · ' + esc(t.note) : ''}</div></div>
+      <div class="trc">⇄ ${fmt(t.amount)}</div>
+    </button>`).join('') + '</div>';
+}
+
 function histHTML() {
   let m = txIn(month).sort(cmp);
-  if (histFilter !== 'all') m = m.filter(t => t.type === histFilter);
-  const groups = {};
+  if (histFilter === 'in' || histFilter === 'out') m = m.filter(t => t.type === histFilter);
+  if (histFilter === 'tr') m = [];
+  const trs = (histFilter === 'all' || histFilter === 'tr') ? S.transfers.filter(t => t.date.startsWith(month)).sort(cmp) : [];
+  const groups = {}, tgroups = {};
   m.forEach(t => (groups[t.date] = groups[t.date] || []).push(t));
-  const chips = [['all', 'All'], ['in', 'Income'], ['out', 'Expenses']]
+  trs.forEach(t => { (tgroups[t.date] = tgroups[t.date] || []).push(t); groups[t.date] = groups[t.date] || []; });
+  const chips = [['all', 'All'], ['in', 'Income'], ['out', 'Expenses'], ['tr', 'Transfers']]
     .map(([k, l]) => `<button class="chip ${histFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
   const mode = `<div class="mode">
     <button class="${histMode === 'list' ? 'on' : ''}" data-hmode="list">List</button>
@@ -460,9 +536,9 @@ function histHTML() {
   </div>`;
   if (histMode === 'cal') return mode + calendarHTML();
   const body = Object.keys(groups).length
-    ? Object.entries(groups).map(([d, ts]) => {
+    ? Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ts]) => {
         const n = sum(ts, 'in') - sum(ts, 'out');
-        return `<section class="card"><h4><span>${dlong(d)}</span><span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}</span></h4>${list(ts)}</section>`;
+        return `<section class="card"><h4><span>${dlong(d)}</span>${ts.length ? `<span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}</span>` : ''}</h4>${ts.length ? list(ts) : ''}${tgroups[d] ? trList(tgroups[d]) : ''}</section>`;
       }).join('')
     : '<section class="card"><p class="empty">No records for this month.</p></section>';
   return `${mode}<div class="chips">${chips}</div>${body}`;
@@ -514,7 +590,8 @@ function dayHTML(day) {
       <div><div class="tc">🔔 Payment due: ${esc(d.lender)}</div><div class="tn">Remaining balance</div></div>
       <div class="neg">${fmt(owed(d))}</div>
     </button>`).join('') + '</div>' : '';
-  const empty = !ts.length && !ds.length;
+  const trs = S.transfers.filter(x => x.date === day).sort(cmp);
+  const empty = !ts.length && !ds.length && !trs.length;
   return `<section class="card">
     <h3 style="margin-bottom:4px">${toDate(day).toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</h3>
     ${dueRows}
@@ -524,7 +601,7 @@ function dayHTML(day) {
       <div><div class="lbl">Expenses</div><div class="neg">${fmt(out)}</div></div>
       <div><div class="lbl">Net</div><div class="${inn - out < -EPS ? 'neg' : 'pos'}">${sfmt(inn - out)}</div></div>
     </div>
-    ${ts.length ? list(ts) : ''}${ds.length ? '<div class="list">' + debtRows + '</div>' : ''}`}
+    ${ts.length ? list(ts) : ''}${ds.length ? '<div class="list">' + debtRows + '</div>' : ''}${trs.length ? trList(trs) : ''}`}
     <button class="btn ghost" data-addon="${day}">+ Add a record on this day</button>
   </section>`;
 }
@@ -559,9 +636,18 @@ function setHTML() {
     <form class="addcat" data-type="${type}"><input class="in" placeholder="${ph}" maxlength="40"><button>Add</button></form>
   </section>`;
   return `
-  <section class="card"><h3>Starting money</h3>
-    <p class="muted">The money you had before you started tracking. Current: ${S.start == null ? 'not set' : fmt(S.start)}</p>
-    <form class="addcat" id="startForm"><input class="in" id="startAmt" inputmode="decimal" placeholder="${S.start == null ? '₱0.00' : S.start.toFixed(2)}"><button>Save</button></form>
+  <section class="card"><h3>Accounts and starting money</h3>
+    <p class="muted">Where you keep your money (Cash, GCash, BPI…). Rename them, change how much each had when you started tracking, or add more. An account with records can't be removed.</p>
+    <form id="accForm">
+      <div class="accedit" style="margin-bottom:4px"><span class="lbl">Name</span><span class="lbl">Starting money</span><span></span></div>
+      ${S.accounts.map(a => `<div class="accedit">
+        <input class="in" data-aname="${a.id}" value="${esc(a.name)}" maxlength="24">
+        <input class="in" data-astart="${a.id}" inputmode="decimal" value="${(a.start || 0).toFixed(2)}">
+        <button type="button" data-delacc="${a.id}" aria-label="Remove ${esc(a.name)}">×</button>
+      </div>`).join('')}
+      <button class="btn">Save accounts</button>
+    </form>
+    <form class="addcat" id="newAccForm" style="margin-top:12px"><input class="in" id="newAccName" placeholder="New account, e.g. Maya, BDO" maxlength="24"><button>Add</button></form>
   </section>`
     + catBlock('in', 'Income sources', 'New source…')
     + catBlock('out', 'Expense categories', 'New category…') + `
@@ -595,18 +681,25 @@ function setHTML() {
 }
 
 // ---------- add / edit income & expense ----------
-let editing = null, sType = 'out', sLoan = false;
+let editing = null, sType = 'out', sLoan = false, sAcc = null, sFrom = null, sTo = null;
 
-function openSheet(t, onDay) {
+// t: a record or transfer to edit; onDay: preset date; type: 'in' | 'out' | 'tr' for a new one.
+function openSheet(t, onDay, type) {
   editing = t || null;
-  sType = t ? t.type : 'out';
+  const isTr = t ? !!t.from : type === 'tr';
+  sType = isTr ? 'tr' : t ? t.type : (type || 'out');
   sLoan = false; $('#isLoan').checked = false;
-  $('#catInput').value = t ? t.cat : '';
+  sAcc = t && !isTr ? t.acc : defAcc();
+  sFrom = isTr && t ? t.from : (S.accounts[1] || S.accounts[0]).id;
+  sTo = isTr && t ? t.to : (S.accounts.find(a => a.id !== sFrom) || S.accounts[0]).id;
+  $('#catInput').value = t && !isTr ? t.cat : '';
   $('#amt').value = t ? t.amount : '';
+  $('#trFee').value = isTr && t && t.fee ? t.fee : '';
   $('#date').value = t ? t.date : onDay || (month === today().slice(0, 7) ? today() : month + '-01');
   $('#time').value = t ? tTime(t) : nowTime();
   $('#note').value = t ? (t.note || '') : '';
   $('#delTx').hidden = !t;
+  $('#delTx').textContent = isTr ? 'Delete this transfer' : 'Delete this record';
   drawSheet();
   $('#sheet').hidden = false;
   if (!t) setTimeout(() => { if (!$('#sheet').hidden) $('#amt').focus(); }, 60);
@@ -617,6 +710,15 @@ const unpaid = () => S.debts.filter(d => owed(d) > EPS);
 const findDebt = name => S.debts.find(d => d.lender.toLowerCase() === name.toLowerCase());
 function drawSheet() {
   $('#sheet').dataset.type = sType;
+  const tr = sType === 'tr';
+  // When editing, a record can't turn into a transfer (or back).
+  document.querySelectorAll('.seg [data-type]').forEach(b => b.hidden = !!editing && ((b.dataset.type === 'tr') !== tr));
+  $('.seg').style.gridTemplateColumns = `repeat(${document.querySelectorAll('.seg [data-type]:not([hidden])').length},1fr)`;
+  $('#normalRows').hidden = tr; $('#trRows').hidden = !tr;
+  if (S.accounts.length < 2 && tr) { $('#trFrom').innerHTML = '<p class="empty">Add another account in Settings first.</p>'; $('#trTo').innerHTML = ''; return; }
+  if (tr) { $('#trFrom').innerHTML = accChips(sFrom, 'data-from'); $('#trTo').innerHTML = accChips(sTo, 'data-to'); return; }
+  $('#accLbl').textContent = sType === 'in' ? 'Received in' : 'Paid from';
+  $('#accChips').innerHTML = accChips(sAcc, 'data-acc');
   $('#loanWrap').hidden = !!editing;
   $('#loanLbl').textContent = sType === 'in' ? 'This is borrowed money (a loan)' : 'This is a payment for a debt';
   if (sLoan) {
@@ -648,6 +750,12 @@ $('#catInput').addEventListener('input', drawChips);
 $('#txForm').addEventListener('click', e => {
   const seg = e.target.closest('.seg [data-type]');
   if (seg && seg.dataset.type !== sType) { sType = seg.dataset.type; sLoan = false; $('#isLoan').checked = false; $('#catInput').value = ''; drawSheet(); return; }
+  const ac = e.target.closest('[data-acc]');
+  if (ac) { sAcc = ac.dataset.acc; drawSheet(); return; }
+  const fr = e.target.closest('[data-from]');
+  if (fr) { if (fr.dataset.from === sTo) sTo = sFrom; sFrom = fr.dataset.from; drawSheet(); return; }
+  const to = e.target.closest('[data-to]');
+  if (to) { if (to.dataset.to === sFrom) sFrom = sTo; sTo = to.dataset.to; drawSheet(); return; }
   const c = e.target.closest('[data-cat]');
   if (c) { $('#catInput').value = c.dataset.cat; drawChips(); }
 });
@@ -655,6 +763,7 @@ $('#txForm').addEventListener('submit', e => {
   e.preventDefault();
   const a = parseAmt($('#amt').value);
   if (!(a > 0)) { shake($('#txForm .amt')); $('#amt').focus(); return; }
+  if (sType === 'tr') { saveTransfer(a); return; }
   let cat = clean($('#catInput').value);
   // Use the quick pick's spelling when it matches ("food" → "Food").
   if (!sLoan) cat = S.cats[sType].find(c => c.toLowerCase() === cat.toLowerCase()) || cat;
@@ -668,14 +777,20 @@ $('#txForm').addEventListener('submit', e => {
       if (!debt || owed(debt) <= EPS) { shake($('#catInput')); toast(`No unpaid debt to ${cat}`); return; }
       if (a > owed(debt) + EPS) { shake($('#txForm .amt')); toast(`You only owe ${debt.lender} ${fmt(owed(debt))}`); return; }
     } else if (!debt) { debt = { id: uid(), lender: cat, entries: [] }; S.debts.push(debt); }
-    debt.entries.push({ id: uid(), kind: sType === 'in' ? 'borrow' : 'pay', amount: a, date: d, time, note, cash: true, ts: Date.now() });
+    debt.entries.push({ id: uid(), kind: sType === 'in' ? 'borrow' : 'pay', amount: a, date: d, time, note, cash: true, acc: sAcc, ts: Date.now() });
+    S.lastAcc = sAcc;
     save(); closeSheet();
     month = d.slice(0, 7); render();
     toast(sType === 'in' ? `Added to Debts: ${debt.lender}` : (owed(debt) > EPS ? `Paid. ${fmt(owed(debt))} left` : `Fully paid ${debt.lender}!`));
     return;
   }
-  if (editing) Object.assign(editing, { type: sType, amount: a, cat, date: d, time, note });
-  else S.tx.push({ id: uid(), type: sType, amount: a, cat, date: d, time, note, ts: Date.now() });
+  if (editing) {
+    Object.assign(editing, { type: sType, amount: a, cat, date: d, time, note, acc: sAcc });
+    // Editing a transfer's fee record keeps the transfer in step.
+    const tr = editing.trId && S.transfers.find(x => x.id === editing.trId);
+    if (tr) tr.fee = a;
+  } else S.tx.push({ id: uid(), type: sType, amount: a, cat, date: d, time, note, acc: sAcc, ts: Date.now() });
+  S.lastAcc = sAcc;
   save(); closeSheet();
   month = d.slice(0, 7); render();
   const b = sType === 'out' && budgetOf(cat);
@@ -685,13 +800,44 @@ $('#txForm').addEventListener('submit', e => {
   } else toast(sType === 'in' ? 'Income saved' : 'Expense saved');
 });
 $('#delTx').addEventListener('click', () => {
-  if (!editing || !confirm('Delete this record?')) return;
-  S.tx = S.tx.filter(t => t !== editing);
+  if (!editing) return;
+  if (editing.from) {
+    if (!confirm('Delete this transfer?' + (editing.fee ? ' Its fee record is deleted too.' : ''))) return;
+    S.transfers = S.transfers.filter(t => t !== editing);
+    S.tx = S.tx.filter(t => t.trId !== editing.id);
+  } else {
+    if (!confirm('Delete this record?')) return;
+    S.tx = S.tx.filter(t => t !== editing);
+    const tr = editing.trId && S.transfers.find(x => x.id === editing.trId);
+    if (tr) tr.fee = 0;
+  }
   save(); closeSheet(); render(); toast('Deleted');
 });
 
+// A transfer moves money between your accounts. It isn't income or expense; an optional fee is saved as an expense.
+function saveTransfer(a) {
+  if (S.accounts.length < 2) { toast('Add another account in Settings first'); return; }
+  if (sFrom === sTo) { toast('Pick two different accounts'); return; }
+  const rawFee = $('#trFee').value.trim(), fee = rawFee ? parseAmt(rawFee) : 0;
+  if (rawFee && !(fee >= 0)) { shake($('#trFee')); toast('Fee must be a number'); return; }
+  const d = $('#date').value || today(), time = $('#time').value || nowTime(), note = $('#note').value.trim();
+  let tr = editing;
+  const data = { from: sFrom, to: sTo, amount: a, fee, date: d, time, note };
+  if (tr) Object.assign(tr, data);
+  else { tr = { id: uid(), ...data, ts: Date.now() }; S.transfers.push(tr); }
+  // Keep the fee as an expense paid from the "from" account.
+  let feeTx = S.tx.find(t => t.trId === tr.id);
+  if (fee > 0) {
+    const f = { type: 'out', amount: fee, cat: 'Transfer fee', acc: sFrom, date: d, time, note: `${accName(sFrom)} → ${accName(sTo)}` };
+    if (feeTx) Object.assign(feeTx, f); else S.tx.push({ id: uid(), ...f, trId: tr.id, ts: Date.now() });
+  } else if (feeTx) S.tx = S.tx.filter(t => t !== feeTx);
+  save(); closeSheet();
+  month = d.slice(0, 7); render();
+  toast(`Moved ${fmt(a)}: ${accName(sFrom)} → ${accName(sTo)}`, 2400);
+}
+
 // ---------- debts ----------
-let dMode = null, dCur = null;
+let dMode = null, dCur = null, dAcc = null;
 function closeDebt() { $('#dsheet').hidden = true; dMode = null; dCur = null; }
 
 function openDebtForm(mode, d) {
@@ -712,6 +858,7 @@ function openDebtForm(mode, d) {
     <label class="f">Note (optional)<input id="dNote" maxlength="80" placeholder="${isPay ? 'e.g. GCash transfer' : 'e.g. for tuition, pay by March'}"></label>
     ${mode === 'new' ? '<label class="f">When do you need to pay it? (optional)<input type="date" id="dDue"></label>' : ''}
     <label class="check"><input type="checkbox" id="dCash" checked> ${isPay ? 'Deduct this from my balance' : 'Add this money to my balance'}</label>
+    <div id="dAccWrap"><div class="lbl">${isPay ? 'Paid from' : 'Received in'}</div><div class="chips accchips" id="dAccChips">${accChips(dAcc = defAcc(), 'data-dacc')}</div></div>
     <button class="btn primary" type="submit">${isPay ? 'Save payment' : 'Save debt'}</button>
     ${mode !== 'new' ? '<button class="btn ghost" type="button" id="dBack">Back</button>' : ''}
   </form>`;
@@ -755,6 +902,8 @@ $('#dbody').addEventListener('click', e => {
   if (id === 'dMore') return openDebtForm('more', dCur);
   if (id === 'dBack') return openDebtDetail(dCur);
   if (id === 'payAll') { $('#dAmt').value = owed(dCur).toFixed(2); return; }
+  const da = e.target.closest('[data-dacc]');
+  if (da) { dAcc = da.dataset.dacc; $('#dAccChips').innerHTML = accChips(dAcc, 'data-dacc'); return; }
   if (id === 'dDueSave') {
     const v = $('#dDueEdit').value;
     if (!v) { shake($('#dDueEdit')); toast('Pick a date'); return; }
@@ -776,6 +925,9 @@ $('#dbody').addEventListener('click', e => {
     render(); toast('Deleted');
   }
 });
+// Unticking "move my balance" hides the account picker.
+$('#dbody').addEventListener('change', e => { if (e.target.id === 'dCash') $('#dAccWrap').hidden = !e.target.checked; });
+$('#gbody').addEventListener('change', e => { if (e.target.id === 'gCash') $('#gAccWrap').hidden = !e.target.checked; });
 $('#dbody').addEventListener('submit', e => {
   e.preventDefault();
   const a = parseAmt($('#dAmt').value);
@@ -792,8 +944,9 @@ $('#dbody').addEventListener('submit', e => {
   d.entries.push({
     id: uid(), kind: dMode === 'pay' ? 'pay' : 'borrow', amount: a,
     date: $('#dDate').value || today(), time: $('#dTime').value || nowTime(),
-    note: $('#dNote').value.trim(), cash: $('#dCash').checked, ts: Date.now()
+    note: $('#dNote').value.trim(), cash: $('#dCash').checked, acc: dAcc, ts: Date.now()
   });
+  if ($('#dCash').checked) S.lastAcc = dAcc;
   save();
   const wasPay = dMode === 'pay';
   openDebtDetail(d); render();
@@ -824,7 +977,7 @@ function addReminder(d) {
 }
 
 // ---------- savings goals ----------
-let gMode = null, gCur = null;
+let gMode = null, gCur = null, gAcc = null;
 function closeGoal() { $('#gsheet').hidden = true; gMode = null; gCur = null; }
 
 function openGoalForm(mode, g) {
@@ -854,6 +1007,7 @@ function openGoalMove(kind, g) {
     <div class="two"><label class="f">Date<input type="date" id="gDate" value="${today()}"></label><label class="f">Time<input type="time" id="gTime" value="${nowTime()}"></label></div>
     <label class="f">Note (optional)<input id="gNote" maxlength="80"></label>
     <label class="check"><input type="checkbox" id="gCash" checked> ${isAdd ? 'Take this from my balance' : 'Put this back in my balance'}</label>
+    <div id="gAccWrap"><div class="lbl">${isAdd ? 'Taken from' : 'Put back in'}</div><div class="chips accchips" id="gAccChips">${accChips(gAcc = defAcc(), 'data-gacc')}</div></div>
     <button class="btn primary" type="submit">${isAdd ? 'Add to savings' : 'Withdraw'}</button>
     <button class="btn ghost" type="button" id="gBack">Back</button>
   </form>`;
@@ -902,6 +1056,8 @@ $('#gbody').addEventListener('click', e => {
   if (id === 'gBack') return openGoalDetail(gCur);
   if (id === 'gFill') { $('#gAmt').value = (gCur.target - savedIn(gCur)).toFixed(2); return; }
   if (id === 'gAll') { $('#gAmt').value = savedIn(gCur).toFixed(2); return; }
+  const ga = e.target.closest('[data-gacc]');
+  if (ga) { gAcc = ga.dataset.gacc; $('#gAccChips').innerHTML = accChips(gAcc, 'data-gacc'); return; }
   if (id === 'gDel') {
     const s = savedIn(gCur);
     if (confirm(`Delete "${gCur.name}"?${s > EPS ? ` The ${fmt(s)} you saved goes back to your cash.` : ''}`)) {
@@ -936,7 +1092,7 @@ $('#gbody').addEventListener('submit', e => {
   if (!(a > 0)) { shake($('#gbody .amt')); $('#gAmt').focus(); return; }
   const isAdd = gMode === 'add';
   if (!isAdd && a > savedIn(gCur) + EPS) { shake($('#gbody .amt')); toast(`You only have ${fmt(savedIn(gCur))} saved`); return; }
-  gCur.entries.push({ id: uid(), kind: isAdd ? 'add' : 'withdraw', amount: a, date: $('#gDate').value || today(), time: $('#gTime').value || nowTime(), note: $('#gNote').value.trim(), cash: $('#gCash').checked, ts: Date.now() });
+  gCur.entries.push({ id: uid(), kind: isAdd ? 'add' : 'withdraw', amount: a, date: $('#gDate').value || today(), time: $('#gTime').value || nowTime(), note: $('#gNote').value.trim(), cash: $('#gCash').checked, acc: gAcc, ts: Date.now() });
   save();
   const g = gCur, left = g.target - savedIn(g);
   openGoalDetail(g); render();
@@ -954,6 +1110,16 @@ document.querySelectorAll('nav [data-v]').forEach(b => b.onclick = () => { view 
 $('#main').addEventListener('click', e => {
   const dc = e.target.closest('[data-debt]');
   if (dc) { openDebtDetail(S.debts.find(d => d.id === dc.dataset.debt)); return; }
+  const trb = e.target.closest('[data-tr]');
+  if (trb) { openSheet(S.transfers.find(t => t.id === trb.dataset.tr)); return; }
+  const dela = e.target.closest('[data-delacc]');
+  if (dela) {
+    const a = S.accounts.find(x => x.id === dela.dataset.delacc);
+    if (S.accounts.length <= 1) { toast('You need at least one account'); return; }
+    if (accUsed(a.id)) { toast(`${a.name} has records, so it can't be removed`, 2400); return; }
+    if (confirm(`Remove ${a.name}?`)) { S.accounts = S.accounts.filter(x => x !== a); S.start = S.start == null ? null : startTotal(); save(); render(); toast('Removed'); }
+    return;
+  }
   const gc = e.target.closest('[data-goal]');
   if (gc) { openGoalDetail(S.goals.find(g => g.id === gc.dataset.goal)); return; }
   const db = e.target.closest('[data-delbudget]');
@@ -981,16 +1147,18 @@ $('#main').addEventListener('click', e => {
   switch (e.target.id) {
     case 'newDebt': openDebtForm('new'); break;
     case 'newGoal': openGoalForm('new'); break;
+    case 'newTransfer': openSheet(null, null, 'tr'); break;
     case 'showWelcome': showWelcome(); break;
     case 'setPin': showLock('set1'); break;
     case 'rmPin': if (confirm('Remove the PIN lock?')) { S.pin = null; save(); render(); toast('PIN removed'); } break;
-    case 'exp': shareFile(`money-tracker-backup-${today()}.json`, JSON.stringify({ start: S.start, tx: S.tx, cats: S.cats, debts: S.debts, budgets: S.budgets, goals: S.goals }, null, 1), 'application/json'); break;
+    case 'exp': shareFile(`money-tracker-backup-${today()}.json`, JSON.stringify({ start: S.start, tx: S.tx, cats: S.cats, debts: S.debts, budgets: S.budgets, goals: S.goals, accounts: S.accounts, transfers: S.transfers }, null, 1), 'application/json'); break;
     case 'csv': shareFile(`money-tracker-${today()}.csv`, toCSV(), 'text/csv'); break;
     case 'imp': $('#impFile').click(); break;
     case 'wipe':
       if (!S.tx.length && !S.debts.length && !S.goals.length && S.start == null) { toast('Nothing to clear'); break; }
       if (confirm(`Clear ${S.tx.length} record${S.tx.length === 1 ? '' : 's'}, ${S.debts.length} debt${S.debts.length === 1 ? '' : 's'}, ${S.goals.length} savings goal${S.goals.length === 1 ? '' : 's'} and your starting money? Your balance goes back to zero.`) && confirm('Last check: this cannot be undone. Clear everything?')) {
-        S.tx = []; S.debts = []; S.goals = []; S.start = null; save();
+        S.tx = []; S.debts = []; S.goals = []; S.transfers = []; S.start = null;
+        S.accounts.forEach(a => a.start = 0); save();
         view = 'home'; month = today().slice(0, 7); render(); window.scrollTo(0, 0);
         toast('Cleared. Starting from zero');
       }
@@ -1000,10 +1168,38 @@ $('#main').addEventListener('click', e => {
 $('#main').addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'startForm') {
-    const raw = $('#startAmt').value.replace(/[,₱\s]/g, '');
-    const a = parseAmt(raw);
-    if (raw === '' || !(a >= 0)) { shake($('#startAmt')); toast('Enter an amount'); return; }
-    S.start = a; save(); render(); toast('Starting money saved');
+    // First-time setup: how much is in each account (empty = zero).
+    for (const inp of e.target.querySelectorAll('[data-start]')) {
+      const raw = inp.value.replace(/[,₱\s]/g, ''), a = raw ? parseAmt(raw) : 0;
+      if (!(a >= 0)) { shake(inp); inp.focus(); toast('Enter a valid amount'); return; }
+      S.accounts.find(x => x.id === inp.dataset.start).start = a;
+    }
+    S.start = startTotal(); save(); render(); toast('Starting money saved');
+    return;
+  }
+  if (e.target.id === 'accForm') {
+    const names = new Set();
+    for (const a of S.accounts) {
+      const n = clean(e.target.querySelector(`[data-aname="${a.id}"]`).value);
+      const sInp = e.target.querySelector(`[data-astart="${a.id}"]`), raw = sInp.value.replace(/[,₱\s]/g, ''), st = raw ? parseAmt(raw) : 0;
+      if (!n) { shake(e.target.querySelector(`[data-aname="${a.id}"]`)); toast('Every account needs a name'); return; }
+      if (names.has(n.toLowerCase())) { toast(`Two accounts are named ${n}`); return; }
+      if (!(st >= 0)) { shake(sInp); toast('Enter a valid starting amount'); return; }
+      names.add(n.toLowerCase());
+    }
+    S.accounts.forEach(a => {
+      a.name = clean(e.target.querySelector(`[data-aname="${a.id}"]`).value);
+      const raw = e.target.querySelector(`[data-astart="${a.id}"]`).value.replace(/[,₱\s]/g, '');
+      a.start = raw ? parseAmt(raw) : 0;
+    });
+    S.start = startTotal(); save(); render(); toast('Accounts saved');
+    return;
+  }
+  if (e.target.id === 'newAccForm') {
+    const n = clean($('#newAccName').value);
+    if (!n) return;
+    if (S.accounts.some(a => a.name.toLowerCase() === n.toLowerCase())) { toast('Already in the list'); return; }
+    S.accounts.push({ id: uid(), name: n, start: 0 }); save(); render(); toast(`Added ${n}`);
     return;
   }
   if (e.target.id === 'budgetForm') {
@@ -1032,7 +1228,10 @@ $('#main').addEventListener('change', e => {
       S.debts = Array.isArray(d.debts) ? d.debts : [];
       S.budgets = Array.isArray(d.budgets) ? d.budgets : [];
       S.goals = Array.isArray(d.goals) ? d.goals : [];
-      fixCats(S.cats); save(); render(); toast('Imported');
+      S.accounts = Array.isArray(d.accounts) ? d.accounts : [];
+      S.transfers = Array.isArray(d.transfers) ? d.transfers : [];
+      // Reload so older backups get accounts filled in the same way as on first load.
+      save(); S = load(); save(); render(); toast('Imported');
     } catch (err) { alert('That is not a valid backup file.'); }
   };
   r.readAsText(e.target.files[0]);
@@ -1040,11 +1239,13 @@ $('#main').addEventListener('change', e => {
 
 function toCSV() {
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
-  const rows = S.tx.map(t => ({ date: t.date, time: tTime(t), ts: t.ts, type: t.type === 'in' ? 'Income' : 'Expense', cat: t.cat, amount: t.amount, note: t.note }));
-  S.debts.forEach(d => d.entries.forEach(e => rows.push({ date: e.date, time: tTime(e), ts: e.ts, type: e.kind === 'borrow' ? 'Borrowed' : 'Debt payment', cat: d.lender, amount: e.amount, note: e.note })));
-  S.goals.forEach(g => g.entries.forEach(e => rows.push({ date: e.date, time: tTime(e), ts: e.ts, type: e.kind === 'add' ? 'Added to savings' : 'Withdrew from savings', cat: g.name, amount: e.amount, note: e.note })));
-  return 'Date,Time,Type,Category / Lender,Amount,Note\n' + rows.sort((a, b) => -cmp(a, b))
-    .map(t => [t.date, t.time, t.type, q(t.cat), t.amount.toFixed(2), q(t.note || '')].join(',')).join('\n');
+  const acc = e => e.cash === false ? '' : accName(e.acc);
+  const rows = S.tx.map(t => ({ date: t.date, time: tTime(t), ts: t.ts, type: t.type === 'in' ? 'Income' : 'Expense', cat: t.cat, acc: accName(t.acc), amount: t.amount, note: t.note }));
+  S.debts.forEach(d => d.entries.forEach(e => rows.push({ date: e.date, time: tTime(e), ts: e.ts, type: e.kind === 'borrow' ? 'Borrowed' : 'Debt payment', cat: d.lender, acc: acc(e), amount: e.amount, note: e.note })));
+  S.goals.forEach(g => g.entries.forEach(e => rows.push({ date: e.date, time: tTime(e), ts: e.ts, type: e.kind === 'add' ? 'Added to savings' : 'Withdrew from savings', cat: g.name, acc: acc(e), amount: e.amount, note: e.note })));
+  S.transfers.forEach(t => rows.push({ date: t.date, time: tTime(t), ts: t.ts, type: 'Transfer', cat: '', acc: `${accName(t.from)} → ${accName(t.to)}`, amount: t.amount, note: t.note }));
+  return 'Date,Time,Type,Category / Lender / Goal,Account,Amount,Note\n' + rows.sort((a, b) => -cmp(a, b))
+    .map(t => [t.date, t.time, t.type, q(t.cat), q(t.acc), t.amount.toFixed(2), q(t.note || '')].join(',')).join('\n');
 }
 async function shareFile(name, text, type) {
   const file = new File([text], name, { type });
