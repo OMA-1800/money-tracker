@@ -385,7 +385,11 @@ function setHTML() {
     <button class="btn ghost" id="csv">Export CSV (for Excel)</button>
     <input type="file" id="impFile" accept="application/json,.json" hidden>
   </section>
-  <section class="card"><p class="muted">${S.tx.length} record${S.tx.length === 1 ? '' : 's'}, ${S.debts.length} lender${S.debts.length === 1 ? '' : 's'} saved.</p><button class="btn ghost danger" id="wipe">Delete all data</button></section>`;
+  <section class="card"><h3>Clear records (back to zero)</h3>
+    <p class="muted">Erases all income, expenses, debts and your starting money so you can start tracking from zero. Your quick picks and PIN stay. This can't be undone, so export a backup first if you might need the old records.</p>
+    <p class="muted">Saved now: ${S.tx.length} record${S.tx.length === 1 ? '' : 's'}, ${S.debts.length} lender${S.debts.length === 1 ? '' : 's'}.</p>
+    <button class="btn ghost danger" id="wipe">Clear all records</button>
+  </section>`;
 }
 
 // ---------- add / edit income & expense ----------
@@ -571,8 +575,11 @@ $('#main').addEventListener('click', e => {
     case 'csv': shareFile(`money-tracker-${today()}.csv`, toCSV(), 'text/csv'); break;
     case 'imp': $('#impFile').click(); break;
     case 'wipe':
-      if (confirm('Are you sure? This deletes ALL records, debts and your starting money.') && confirm('Last check: really delete everything?')) {
-        S.tx = []; S.debts = []; S.start = null; save(); render(); toast('All data deleted');
+      if (!S.tx.length && !S.debts.length && S.start == null) { toast('Nothing to clear'); break; }
+      if (confirm(`Clear ${S.tx.length} record${S.tx.length === 1 ? '' : 's'}, ${S.debts.length} debt${S.debts.length === 1 ? '' : 's'} and your starting money? Your balance goes back to zero.`) && confirm('Last check: this cannot be undone. Clear everything?')) {
+        S.tx = []; S.debts = []; S.start = null; save();
+        view = 'home'; month = today().slice(0, 7); render(); window.scrollTo(0, 0);
+        toast('Cleared. Starting from zero');
       }
       break;
   }
