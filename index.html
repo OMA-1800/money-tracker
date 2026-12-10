@@ -107,6 +107,22 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
 .pad .sm{font-size:15px;background:none}
 .shake{animation:sh .35s}
 @keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.welcome{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:calc(28px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+.wbox{max-width:460px;margin:0 auto}
+.wlogo{width:72px;height:72px;border-radius:20px;background:linear-gradient(160deg,#1c2b25,#0f1115);border:1px solid var(--line);display:grid;place-items:center;font-size:40px;font-weight:800;color:var(--in);margin-bottom:18px}
+.welcome h2{font-size:28px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+.welcome .sub{color:var(--mut);margin:0 0 22px;font-size:16px}
+.feat{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.feat:first-of-type{border-top:0}
+.feat .ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--card);display:grid;place-items:center;font-size:20px}
+.feat b{display:block;font-size:15px;margin-bottom:2px}
+.feat span{color:var(--mut);font-size:14px}
+.install{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:18px 0 6px;font-size:14px}
+.install b{display:block;font-size:15px;margin-bottom:6px}
+.install ol{margin:6px 0 0;padding-left:20px;color:var(--mut)}
+.install li{margin:4px 0}
+.install li strong{color:var(--tx)}
+.install.warn{border-color:#6b4a1f;background:#221b12}
 .toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
 </style>
@@ -156,7 +172,7 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
     <datalist id="pastCats"></datalist>
     <div class="chips" id="catChips"></div>
     <div class="two"><label class="f">Date<input type="date" id="date"></label><label class="f">Time<input type="time" id="time"></label></div>
-    <label class="f">Note (optional)<input id="note" maxlength="80" placeholder="e.g. 3 pods, wedding shoot"></label>
+    <label class="f">Note (optional)<input id="note" maxlength="80" placeholder="e.g. lunch with friends"></label>
     <button class="btn primary" type="submit">Save</button>
     <button class="btn ghost danger" type="button" id="delTx" hidden>Delete this record</button>
   </form>
@@ -180,13 +196,32 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
   </div>
 </div>
 
+<div class="welcome" id="welcome" hidden>
+  <div class="wbox">
+    <div class="wlogo">₱</div>
+    <h2>Welcome to<br>MONEY TRACKER</h2>
+    <p class="sub">Know exactly where your money comes from, where it goes, and how much you really have.</p>
+
+    <div class="feat"><div class="ic">💸</div><div><b>Track income and expenses</b><span>Record every peso in and out, with the date and time. Takes 5 seconds.</span></div></div>
+    <div class="feat"><div class="ic">📊</div><div><b>See where your money comes from and goes</b><span>Monthly breakdown by source (your business, sideline, salary) and by expense (food, transport, bills). Type any name you want.</span></div></div>
+    <div class="feat"><div class="ic">🧾</div><div><b>Debt tracker</b><span>Know how much you still owe each person, record payments, and watch the balance go down to zero.</span></div></div>
+    <div class="feat"><div class="ic">⚖️</div><div><b>Balance sheet</b><span>Your cash on hand minus your debts = your real net worth.</span></div></div>
+    <div class="feat"><div class="ic">🔒</div><div><b>Private, just for you</b><span>Your records stay on your phone only. No account, no server, nobody else can see them. Add a PIN lock in Settings.</span></div></div>
+    <div class="feat"><div class="ic">💾</div><div><b>Backup and Excel</b><span>Export a backup anytime, or a CSV you can open in Excel.</span></div></div>
+
+    <div class="install" id="installTip"></div>
+
+    <button class="btn primary" id="welcomeGo" style="margin-top:14px">Get started</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
 const KEY = 'moneytracker.v1';
 const DEFAULT_CATS = {
-  in: ['Vape', 'WZGD', 'Photo & Video Services'],
-  out: ['Food', 'Transport', 'Bills', 'Load / Internet', 'Shopping', 'Supplies']
+  in: ['Salary', 'Business', 'Sideline', 'Allowance', 'Gift'],
+  out: ['Food', 'Transport', 'Bills', 'Load / Internet', 'Shopping', 'Rent']
 };
 const $ = s => document.querySelector(s);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -385,6 +420,10 @@ function setHTML() {
     <button class="btn ghost" id="csv">Export CSV (for Excel)</button>
     <input type="file" id="impFile" accept="application/json,.json" hidden>
   </section>
+  <section class="card"><h3>About</h3>
+    <p class="muted">See what the app can do and how to install it.</p>
+    <button class="btn ghost" id="showWelcome">Show welcome screen</button>
+  </section>
   <section class="card"><h3>Clear records (back to zero)</h3>
     <p class="muted">Erases all income, expenses, debts and your starting money so you can start tracking from zero. Your quick picks and PIN stay. This can't be undone, so export a backup first if you might need the old records.</p>
     <p class="muted">Saved now: ${S.tx.length} record${S.tx.length === 1 ? '' : 's'}, ${S.debts.length} lender${S.debts.length === 1 ? '' : 's'}.</p>
@@ -569,6 +608,7 @@ $('#main').addEventListener('click', e => {
   }
   switch (e.target.id) {
     case 'newDebt': openDebtForm('new'); break;
+    case 'showWelcome': showWelcome(); break;
     case 'setPin': showLock('set1'); break;
     case 'rmPin': if (confirm('Remove the PIN lock?')) { S.pin = null; save(); render(); toast('PIN removed'); } break;
     case 'exp': shareFile(`money-tracker-backup-${today()}.json`, JSON.stringify({ start: S.start, tx: S.tx, cats: S.cats, debts: S.debts }, null, 1), 'application/json'); break;
@@ -673,8 +713,37 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && S.pin) { closeSheet(); closeDebt(); showLock('unlock'); }
 });
 
+// ---------- welcome (first open) ----------
+function showWelcome() {
+  const ua = navigator.userAgent;
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|TikTok|musical_ly|Snapchat/i.test(ua);
+  const tip = $('#installTip');
+  tip.className = 'install';
+  if (standalone) tip.hidden = true;
+  else if (inApp) {
+    tip.classList.add('warn');
+    tip.innerHTML = `<b>⚠️ Open this in Safari first</b>You opened this inside another app (like Messenger). Tap the <strong>⋯</strong> or share button and choose <strong>Open in Safari</strong> (on Android: <strong>Open in Chrome</strong>), then install it from there.`;
+  } else if (ios) {
+    tip.innerHTML = `<b>📲 Install it on your iPhone first</b>So it works like a real app and your records are kept:
+      <ol><li>Make sure this is open in <strong>Safari</strong></li><li>Tap the <strong>Share</strong> button (square with an arrow up)</li><li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong></li><li>Open <strong>Money Tracker</strong> from your Home Screen</li></ol>`;
+  } else {
+    tip.innerHTML = `<b>📲 Install it on your phone first</b>
+      <ol><li>On iPhone: open in <strong>Safari</strong>, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong></li><li>On Android: open in <strong>Chrome</strong>, tap <strong>⋮</strong>, then <strong>Add to Home screen</strong> or <strong>Install app</strong></li></ol>`;
+  }
+  $('#welcome').hidden = false;
+  $('#welcome').scrollTop = 0;
+}
+$('#welcomeGo').addEventListener('click', () => {
+  S.welcomed = true; save();
+  $('#welcome').hidden = true;
+  view = 'home'; render(); window.scrollTo(0, 0);
+});
+
 // ---------- start ----------
 render();
+if (!S.welcomed) showWelcome();
 if (S.pin) showLock('unlock');
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
