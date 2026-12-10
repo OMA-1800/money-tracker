@@ -59,6 +59,21 @@ h4{margin:0 0 4px;font-size:13px;color:var(--mut);font-weight:600;display:flex;j
 .bs .tot{border-top:1px solid var(--line);margin-top:4px;padding-top:10px;font-weight:700}
 .bs .tot span:first-child{color:var(--tx)}
 .debtc{display:block;width:100%;text-align:left;border:0;color:var(--tx);font:inherit}
+.mode{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:4px;margin-bottom:12px}
+.mode button{background:none;border:0;color:var(--mut);padding:9px;border-radius:9px;font:inherit;font-weight:600;font-size:14px}
+.mode button.on{background:var(--card2);color:var(--tx)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd{text-align:center;font-size:11px;color:var(--mut);padding:2px 0 4px}
+.cal .d{position:relative;min-height:54px;background:var(--card2);border:1.5px solid transparent;border-radius:10px;color:var(--tx);font:inherit;padding:5px 1px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;overflow:hidden}
+.cal .d .n{font-size:13px;font-weight:600;line-height:1.2}
+.cal .d small{font-size:10px;line-height:1.15;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cal .d.today{border-color:var(--mut)}
+.cal .d.sel{border-color:var(--in);background:#1f2f28}
+.cal .d i,.legend i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#f5b84b}
+.cal .d i{position:absolute;top:5px;right:5px}
+.legend{display:flex;gap:14px;justify-content:center;font-size:12px;color:var(--mut);margin:10px 0 0}
+.legend i{margin-right:3px;vertical-align:middle}
+.debtamt{color:#f5b84b}
 nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr auto 1fr 1fr;align-items:center;background:rgba(15,17,21,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:10}
 nav button{background:none;border:0;color:var(--mut);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button.on{color:var(--tx)}
@@ -363,13 +378,71 @@ function histHTML() {
   m.forEach(t => (groups[t.date] = groups[t.date] || []).push(t));
   const chips = [['all', 'All'], ['in', 'Income'], ['out', 'Expenses']]
     .map(([k, l]) => `<button class="chip ${histFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
+  const mode = `<div class="mode">
+    <button class="${histMode === 'list' ? 'on' : ''}" data-hmode="list">List</button>
+    <button class="${histMode === 'cal' ? 'on' : ''}" data-hmode="cal">Calendar</button>
+  </div>`;
+  if (histMode === 'cal') return mode + calendarHTML();
   const body = Object.keys(groups).length
     ? Object.entries(groups).map(([d, ts]) => {
         const n = sum(ts, 'in') - sum(ts, 'out');
         return `<section class="card"><h4><span>${dlong(d)}</span><span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}</span></h4>${list(ts)}</section>`;
       }).join('')
     : '<section class="card"><p class="empty">No records for this month.</p></section>';
-  return `<div class="chips">${chips}</div>${body}`;
+  return `${mode}<div class="chips">${chips}</div>${body}`;
+}
+
+// ---------- calendar ----------
+let histMode = 'list', selDay = null;
+const kfmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
+  : n >= 1000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(n));
+// Every debt entry on a given day, with its lender.
+const debtOn = day => S.debts.flatMap(d => d.entries.filter(e => e.date === day).map(e => ({ d, e })));
+
+function calendarHTML() {
+  const [y, m] = month.split('-').map(Number);
+  const first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate();
+  const t = today();
+  if (!selDay || !selDay.startsWith(month)) selDay = t.startsWith(month) ? t : null;
+  const mt = txIn(month);
+  let cells = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(w => `<div class="wd">${w[0]}</div>`).join('');
+  for (let i = 0; i < first; i++) cells += '<div></div>';
+  for (let n = 1; n <= days; n++) {
+    const day = month + '-' + pad2(n);
+    const dt = mt.filter(x => x.date === day), inn = sum(dt, 'in'), out = sum(dt, 'out');
+    const hasDebt = debtOn(day).length > 0;
+    cells += `<button class="d ${day === t ? 'today' : ''} ${day === selDay ? 'sel' : ''}" data-day="${day}">
+      ${hasDebt ? '<i></i>' : ''}<span class="n">${n}</span>
+      ${inn ? `<small class="pos">+${kfmt(inn)}</small>` : ''}${out ? `<small class="neg">−${kfmt(out)}</small>` : ''}
+    </button>`;
+  }
+  return `<section class="card" style="padding:12px">
+      <div class="cal">${cells}</div>
+      <p class="legend"><span class="pos">+ income</span><span class="neg">− expense</span><span><i></i> debt activity</span></p>
+    </section>${selDay ? dayHTML(selDay) : '<section class="card"><p class="empty">Tap a day to see what happened.</p></section>'}`;
+}
+
+function dayHTML(day) {
+  const ts = S.tx.filter(x => x.date === day).sort(cmp);
+  const ds = debtOn(day).sort((a, b) => cmp(a.e, b.e));
+  const inn = sum(ts, 'in'), out = sum(ts, 'out');
+  const debtRows = ds.map(({ d, e }) => `
+    <button class="tx" data-debt="${d.id}">
+      <div><div class="tc">${e.kind === 'borrow' ? 'Borrowed from ' : 'Paid '}${esc(d.lender)}</div><div class="tn">${fmtTime(tTime(e))} · Debt${e.note ? ' · ' + esc(e.note) : ''}</div></div>
+      <div class="debtamt">${fmt(e.amount)}</div>
+    </button>`).join('');
+  const empty = !ts.length && !ds.length;
+  return `<section class="card">
+    <h3 style="margin-bottom:4px">${toDate(day).toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</h3>
+    ${empty ? '<p class="empty" style="margin:8px 0 4px">Nothing recorded on this day.</p>' : `
+    <div class="row3" style="margin:10px 0 6px">
+      <div><div class="lbl">Income</div><div class="pos">${fmt(inn)}</div></div>
+      <div><div class="lbl">Expenses</div><div class="neg">${fmt(out)}</div></div>
+      <div><div class="lbl">Net</div><div class="${inn - out < -EPS ? 'neg' : 'pos'}">${sfmt(inn - out)}</div></div>
+    </div>
+    ${ts.length ? list(ts) : ''}${ds.length ? '<div class="list">' + debtRows + '</div>' : ''}`}
+    <button class="btn ghost" data-addon="${day}">+ Add a record on this day</button>
+  </section>`;
 }
 
 function debtCard(d) {
@@ -434,12 +507,12 @@ function setHTML() {
 // ---------- add / edit income & expense ----------
 let editing = null, sType = 'out';
 
-function openSheet(t) {
+function openSheet(t, onDay) {
   editing = t || null;
   sType = t ? t.type : 'out';
   $('#catInput').value = t ? t.cat : '';
   $('#amt').value = t ? t.amount : '';
-  $('#date').value = t ? t.date : (month === today().slice(0, 7) ? today() : month + '-01');
+  $('#date').value = t ? t.date : onDay || (month === today().slice(0, 7) ? today() : month + '-01');
   $('#time').value = t ? tTime(t) : nowTime();
   $('#note').value = t ? (t.note || '') : '';
   $('#delTx').hidden = !t;
@@ -594,10 +667,16 @@ $('#addBtn').onclick = () => view === 'debts' ? openDebtForm('new') : openSheet(
 document.querySelectorAll('nav [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; render(); window.scrollTo(0, 0); });
 
 $('#main').addEventListener('click', e => {
-  const tx = e.target.closest('.tx');
-  if (tx) { openSheet(S.tx.find(t => t.id === tx.dataset.id)); return; }
   const dc = e.target.closest('[data-debt]');
   if (dc) { openDebtDetail(S.debts.find(d => d.id === dc.dataset.debt)); return; }
+  const tx = e.target.closest('.tx[data-id]');
+  if (tx) { openSheet(S.tx.find(t => t.id === tx.dataset.id)); return; }
+  const hm = e.target.closest('[data-hmode]');
+  if (hm) { histMode = hm.dataset.hmode; render(); return; }
+  const dayBtn = e.target.closest('[data-day]');
+  if (dayBtn) { selDay = dayBtn.dataset.day; render(); $('#main .card:last-child')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+  const addOn = e.target.closest('[data-addon]');
+  if (addOn) { openSheet(null, addOn.dataset.addon); return; }
   const f = e.target.closest('[data-f]');
   if (f) { histFilter = f.dataset.f; render(); return; }
   const del = e.target.closest('[data-delcat]');
