@@ -74,6 +74,17 @@ h4{margin:0 0 4px;font-size:13px;color:var(--mut);font-weight:600;display:flex;j
 .legend{display:flex;gap:14px;justify-content:center;font-size:12px;color:var(--mut);margin:10px 0 0}
 .legend i{margin-right:3px;vertical-align:middle}
 .debtamt{color:#f5b84b}
+.amber{color:#f5b84b}
+.fill.warn{background:#f5b84b}
+.goalc{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:var(--tx);font:inherit;padding:12px 0}
+.list .goalc:first-child{border-top:0;padding-top:0}
+.remind{background:linear-gradient(160deg,#2b2414,#181b22 70%);border:1px solid #4a3a1a}
+.duebox{background:var(--card2);border-radius:14px;padding:12px;margin-top:12px;font-size:14px}
+.duebox .btn{margin-top:8px}
+.duetag{color:var(--out);font-size:9px!important;text-transform:uppercase;letter-spacing:.04em}
+.budget{display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px}
+.budget input{margin:0;min-width:0}
+.budget button{background:var(--tx);color:var(--bg);border:0;border-radius:12px;padding:0 14px;font:inherit;font-weight:600}
 nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr auto 1fr 1fr;align-items:center;background:rgba(15,17,21,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:10}
 nav button{background:none;border:0;color:var(--mut);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button.on{color:var(--tx)}
@@ -202,6 +213,12 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
   <div class="sheet-body" id="dbody"></div>
 </div>
 
+<!-- savings goal sheet (content is drawn by JS) -->
+<div class="sheet" id="gsheet" hidden data-type="in">
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-body" id="gbody"></div>
+</div>
+
 <div class="lock" id="lock" hidden>
   <div class="lock-title">MONEY TRACKER</div>
   <div class="lock-sub" id="lockMsg">Enter PIN</div>
@@ -223,7 +240,10 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
     <div class="feat"><div class="ic">💸</div><div><b>Track income and expenses</b><span>Record every peso in and out, with the date and time. Takes 5 seconds.</span></div></div>
     <div class="feat"><div class="ic">📊</div><div><b>See where your money comes from and goes</b><span>Monthly breakdown by source (your business, sideline, salary) and by expense (food, transport, bills). Type any name you want.</span></div></div>
     <div class="feat"><div class="ic">🧾</div><div><b>Debt tracker</b><span>Know how much you still owe each person, record payments, and watch the balance go down to zero.</span></div></div>
-    <div class="feat"><div class="ic">⚖️</div><div><b>Balance sheet</b><span>Your cash on hand minus your debts = your real net worth.</span></div></div>
+    <div class="feat"><div class="ic">🔔</div><div><b>Payment reminders</b><span>Set a due date for each debt. The app reminds you when it's near, and you can add it to your phone's Calendar.</span></div></div>
+    <div class="feat"><div class="ic">🎯</div><div><b>Savings goals</b><span>Saving for a phone, a trip, or an emergency fund? Set a target and the app tells you how much to save each week.</span></div></div>
+    <div class="feat"><div class="ic">🧮</div><div><b>Budgets (optional)</b><span>Set a monthly limit for food, shopping or anything else, and get a warning before you overspend.</span></div></div>
+    <div class="feat"><div class="ic">⚖️</div><div><b>Balance sheet</b><span>Your cash plus savings, minus your debts = your real net worth.</span></div></div>
     <div class="feat"><div class="ic">🔒</div><div><b>Private, just for you</b><span>Your records stay on your phone only. No account, no server, nobody else can see them. Add a PIN lock in Settings.</span></div></div>
     <div class="feat"><div class="ic">💾</div><div><b>Backup and Excel</b><span>Export a backup anytime, or a CSV you can open in Excel.</span></div></div>
 
@@ -250,6 +270,8 @@ function load() {
   try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!s || !Array.isArray(s.tx) || !s.cats) s = { tx: [], cats: clone(DEFAULT_CATS), pin: null, start: null };
   if (!Array.isArray(s.debts)) s.debts = [];
+  if (!Array.isArray(s.budgets)) s.budgets = [];
+  if (!Array.isArray(s.goals)) s.goals = [];
   fixCats(s.cats);
   return s;
 }
@@ -278,14 +300,19 @@ const parseAmt = v => Math.round(parseFloat(String(v).replace(/[,₱\s]/g, '')) 
 const clean = v => v.trim().replace(/\s+/g, ' ');
 const txIn = m => S.tx.filter(t => t.date.startsWith(m));
 const sum = (arr, type) => arr.filter(t => t.type === type).reduce((a, t) => a + t.amount, 0);
+// Group by category ignoring capitalization ("food" and "Food" are the same).
 function byCat(arr, type) {
-  const o = {};
-  arr.filter(t => t.type === type).forEach(t => o[t.cat] = (o[t.cat] || 0) + t.amount);
-  return Object.entries(o).sort((a, b) => b[1] - a[1]);
+  const o = {}, name = {};
+  arr.filter(t => t.type === type).forEach(t => {
+    const k = t.cat.toLowerCase();
+    name[k] = name[k] || t.cat;
+    o[k] = (o[k] || 0) + t.amount;
+  });
+  return Object.entries(o).map(([k, v]) => [name[k], v]).sort((a, b) => b[1] - a[1]);
 }
-function toast(msg) {
+function toast(msg, ms = 1600) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 1600);
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms);
 }
 function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
 
@@ -296,14 +323,29 @@ const borrowed = d => d.entries.filter(e => e.kind === 'borrow').reduce((a, e) =
 const totalOwed = () => S.debts.reduce((a, d) => a + Math.max(0, owed(d)), 0);
 // Borrowed money you received (and payments you made) only move your cash if you ticked the box.
 const debtCash = () => S.debts.reduce((a, d) => a + d.entries.filter(e => e.cash).reduce((b, e) => b + (e.kind === 'borrow' ? e.amount : -e.amount), 0), 0);
-const cashBal = () => (S.start || 0) + sum(S.tx, 'in') - sum(S.tx, 'out') + debtCash();
+// Savings goals: money put in a goal leaves your cash (if ticked) but still counts in your net worth.
+const savedIn = g => g.entries.reduce((a, e) => a + (e.kind === 'add' ? e.amount : -e.amount), 0);
+const totalSaved = () => S.goals.reduce((a, g) => a + Math.max(0, savedIn(g)), 0);
+const goalCash = () => S.goals.reduce((a, g) => a + g.entries.filter(e => e.cash).reduce((b, e) => b + (e.kind === 'add' ? -e.amount : e.amount), 0), 0);
+const cashBal = () => (S.start || 0) + sum(S.tx, 'in') - sum(S.tx, 'out') + debtCash() + goalCash();
+
+// Budgets (optional): a monthly spending limit per expense category.
+const budgetOf = cat => S.budgets.find(b => b.cat.toLowerCase() === cat.toLowerCase());
+const spentOn = (cat, m) => txIn(m).filter(t => t.type === 'out' && t.cat.toLowerCase() === cat.toLowerCase()).reduce((a, t) => a + t.amount, 0);
+
+// Debt due dates and reminders.
+const daysUntil = d => Math.round((toDate(d) - toDate(today())) / 864e5);
+const dueText = n => n < 0 ? `Overdue by ${-n} day${n === -1 ? '' : 's'}` : n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : `Due in ${n} days`;
+const dueSoon = () => S.debts.filter(d => d.due && owed(d) > EPS && daysUntil(d.due) <= 7).sort((a, b) => a.due.localeCompare(b.due));
+const dfull = d => toDate(d).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
 
 function balanceSheet() {
-  const cash = cashBal(), debt = totalOwed();
+  const cash = cashBal(), debt = totalOwed(), sav = totalSaved(), nw = cash + sav - debt;
   return `<div class="bs">
     <div><span>Cash on hand</span><span class="${cash < -EPS ? 'neg' : ''}">${sfmt(cash)}</span></div>
+    ${S.goals.length ? `<div><span>Savings</span><span class="pos">${fmt(sav)}</span></div>` : ''}
     <div><span>Debts (what you owe)</span><span class="${debt > EPS ? 'neg' : ''}">${debt > EPS ? '−' : ''}${fmt(debt)}</span></div>
-    <div class="tot"><span>Net worth</span><span class="${cash - debt < -EPS ? 'neg' : 'pos'}">${sfmt(cash - debt)}</span></div>
+    <div class="tot"><span>Net worth</span><span class="${nw < -EPS ? 'neg' : 'pos'}">${sfmt(nw)}</span></div>
   </div>`;
 }
 
@@ -357,7 +399,19 @@ function homeHTML() {
     <p class="muted">Enter your starting money. Your balance will count up and down from here.</p>
     <form class="addcat" id="startForm"><input class="in" id="startAmt" inputmode="decimal" placeholder="₱0.00"><button>Set</button></form>
   </section>` : '';
-  return `${setup}
+  const due = dueSoon();
+  const remind = due.length ? `
+  <section class="card remind"><h3>🔔 Payment reminders</h3><div class="list">${due.map(d => {
+    const n = daysUntil(d.due);
+    return `<button class="tx" data-debt="${d.id}">
+      <div><div class="tc">Pay ${esc(d.lender)}</div><div class="tn ${n < 0 ? 'neg' : 'amber'}">${dueText(n)} · ${dshort(d.due)}</div></div>
+      <div class="neg">${fmt(owed(d))}</div></button>`;
+  }).join('')}</div></section>` : '';
+  const budgets = S.budgets.length ? `<section class="card"><h3>Budgets for ${monthLabel(month)}</h3>${S.budgets.map(budgetRow).join('')}</section>` : '';
+  const goals = `<section class="card"><h3>Savings goals</h3>
+    ${S.goals.length ? '<div class="list">' + S.goals.map(goalRow).join('') + '</div>' : '<p class="empty">Saving up for something? Make a goal and watch it grow.</p>'}
+    <button class="btn ghost" id="newGoal">+ New savings goal</button></section>`;
+  return `${setup}${remind}
   <section class="card hero">
     <div class="lbl">Current balance</div>
     <div class="big ${bal < -EPS ? 'neg' : ''}">${sfmt(bal)}</div>
@@ -368,10 +422,29 @@ function homeHTML() {
       <div><div class="lbl">Net</div><div class="${net < -EPS ? 'neg' : 'pos'}">${sfmt(net)}</div></div>
     </div>
   </section>
-  ${S.debts.length ? `<section class="card"><h3>Balance sheet</h3>${balanceSheet()}</section>` : ''}
+  ${S.debts.length || S.goals.length ? `<section class="card"><h3>Balance sheet</h3>${balanceSheet()}</section>` : ''}
+  ${budgets}${goals}
   ${bars('Where the money came from', byCat(m, 'in'), inn, 'in')}
   ${bars('Where the money went', byCat(m, 'out'), out, 'out')}
   <section class="card"><h3>Recent</h3>${recent.length ? list(recent) : '<p class="empty">No records this month yet. Tap + to add one.</p>'}</section>`;
+}
+
+function budgetRow(b) {
+  const s = spentOn(b.cat, month), p = s / b.limit * 100, left = b.limit - s;
+  const cls = left < -EPS ? 'out' : p >= 80 ? 'warn' : 'in';
+  return `<div class="bar">
+    <div class="bt"><span>${esc(b.cat)}</span><span>${fmt(s)}<small>of ${fmt(b.limit)}</small></span></div>
+    <div class="track"><div class="fill ${cls}" style="width:${Math.min(100, p).toFixed(1)}%"></div></div>
+    <div class="tn ${left < -EPS ? 'neg' : p >= 80 ? 'amber' : ''}" style="margin-top:4px">${left < -EPS ? fmt(-left) + ' over budget' : fmt(left) + ' left'}</div>
+  </div>`;
+}
+function goalRow(g) {
+  const s = Math.max(0, savedIn(g)), left = g.target - s, p = Math.min(100, s / g.target * 100);
+  return `<button class="goalc" data-goal="${g.id}">
+    <div class="bt"><span class="tc">${esc(g.name)}</span><span class="${left <= EPS ? 'pos' : ''}" style="font-weight:600">${left <= EPS ? 'Reached 🎉' : fmt(left) + ' to go'}</span></div>
+    <div class="track"><div class="fill in" style="width:${p.toFixed(1)}%"></div></div>
+    <div class="tn" style="margin-top:6px">${fmt(s)} of ${fmt(g.target)}${g.deadline ? ' · by ' + dfull(g.deadline) : ''}</div>
+  </button>`;
 }
 
 function histHTML() {
@@ -414,9 +487,10 @@ function calendarHTML() {
     const day = month + '-' + pad2(n);
     const dt = mt.filter(x => x.date === day), inn = sum(dt, 'in'), out = sum(dt, 'out');
     const hasDebt = debtOn(day).length > 0;
+    const isDue = S.debts.some(d => d.due === day && owed(d) > EPS);
     cells += `<button class="d ${day === t ? 'today' : ''} ${day === selDay ? 'sel' : ''}" data-day="${day}">
       ${hasDebt ? '<i></i>' : ''}<span class="n">${n}</span>
-      ${inn ? `<small class="pos">+${kfmt(inn)}</small>` : ''}${out ? `<small class="neg">−${kfmt(out)}</small>` : ''}
+      ${inn ? `<small class="pos">+${kfmt(inn)}</small>` : ''}${out ? `<small class="neg">−${kfmt(out)}</small>` : ''}${isDue ? '<small class="duetag">due</small>' : ''}
     </button>`;
   }
   return `<section class="card" style="padding:12px">
@@ -434,9 +508,16 @@ function dayHTML(day) {
       <div><div class="tc">${e.kind === 'borrow' ? 'Borrowed from ' : 'Paid '}${esc(d.lender)}</div><div class="tn">${fmtTime(tTime(e))} · Debt${e.note ? ' · ' + esc(e.note) : ''}</div></div>
       <div class="debtamt">${fmt(e.amount)}</div>
     </button>`).join('');
+  const dues = S.debts.filter(d => d.due === day && owed(d) > EPS);
+  const dueRows = dues.length ? '<div class="list">' + dues.map(d => `
+    <button class="tx" data-debt="${d.id}">
+      <div><div class="tc">🔔 Payment due: ${esc(d.lender)}</div><div class="tn">Remaining balance</div></div>
+      <div class="neg">${fmt(owed(d))}</div>
+    </button>`).join('') + '</div>' : '';
   const empty = !ts.length && !ds.length;
   return `<section class="card">
     <h3 style="margin-bottom:4px">${toDate(day).toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</h3>
+    ${dueRows}
     ${empty ? '<p class="empty" style="margin:8px 0 4px">Nothing recorded on this day.</p>' : `
     <div class="row3" style="margin:10px 0 6px">
       <div><div class="lbl">Income</div><div class="pos">${fmt(inn)}</div></div>
@@ -453,7 +534,7 @@ function debtCard(d) {
   return `<button class="card debtc" data-debt="${d.id}">
     <div class="bt"><span class="tc">${esc(d.lender)}</span><span class="${o > EPS ? 'neg' : 'pos'}" style="font-weight:600">${o > EPS ? fmt(o) + ' left' : 'Paid ✓'}</span></div>
     <div class="track"><div class="fill in" style="width:${pct.toFixed(1)}%"></div></div>
-    <div class="tn" style="margin-top:6px">Paid ${fmt(p)} of ${fmt(b)}</div>
+    <div class="tn" style="margin-top:6px">Paid ${fmt(p)} of ${fmt(b)}${d.due && o > EPS ? ` · <span class="${daysUntil(d.due) < 0 ? 'neg' : daysUntil(d.due) <= 7 ? 'amber' : ''}">${dueText(daysUntil(d.due))}</span>` : ''}</div>
   </button>`;
 }
 function debtsHTML() {
@@ -484,6 +565,12 @@ function setHTML() {
   </section>`
     + catBlock('in', 'Income sources', 'New source…')
     + catBlock('out', 'Expense categories', 'New category…') + `
+  <section class="card"><h3>Monthly budgets <span style="color:var(--mut);font-weight:400">(optional)</span></h3>
+    <p class="muted">Set a spending limit for a category. You'll see how much is left each month and get a warning when you're close or over. Skip this if you don't need it.</p>
+    ${S.budgets.length ? '<div class="tags">' + S.budgets.map((b, i) => `<span class="tag">${esc(b.cat)}: ${fmt(b.limit)}<button data-delbudget="${i}" aria-label="Remove">×</button></span>`).join('') + '</div>' : ''}
+    <form class="budget" id="budgetForm"><input class="in" id="bCat" list="bCats" placeholder="Category, e.g. Food" maxlength="40"><input class="in" id="bAmt" inputmode="decimal" placeholder="₱ per month"><button>Set</button></form>
+    <datalist id="bCats">${S.cats.out.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+  </section>
   <section class="card"><h3>PIN lock</h3>
     <p class="muted">${S.pin ? 'On. The app asks for your PIN every time you open it.' : 'Off. Set a PIN so only you can open the app.'}</p>
     <button class="btn" id="setPin">${S.pin ? 'Change PIN' : 'Set PIN'}</button>
@@ -501,8 +588,8 @@ function setHTML() {
     <button class="btn ghost" id="showWelcome">Show welcome screen</button>
   </section>
   <section class="card"><h3>Clear records (back to zero)</h3>
-    <p class="muted">Erases all income, expenses, debts and your starting money so you can start tracking from zero. Your quick picks and PIN stay. This can't be undone, so export a backup first if you might need the old records.</p>
-    <p class="muted">Saved now: ${S.tx.length} record${S.tx.length === 1 ? '' : 's'}, ${S.debts.length} lender${S.debts.length === 1 ? '' : 's'}.</p>
+    <p class="muted">Erases all income, expenses, debts, savings goals and your starting money so you can start tracking from zero. Your quick picks, budgets and PIN stay. This can't be undone, so export a backup first if you might need the old records.</p>
+    <p class="muted">Saved now: ${S.tx.length} record${S.tx.length === 1 ? '' : 's'}, ${S.debts.length} lender${S.debts.length === 1 ? '' : 's'}, ${S.goals.length} goal${S.goals.length === 1 ? '' : 's'}.</p>
     <button class="btn ghost danger" id="wipe">Clear all records</button>
   </section>`;
 }
@@ -568,7 +655,9 @@ $('#txForm').addEventListener('submit', e => {
   e.preventDefault();
   const a = parseAmt($('#amt').value);
   if (!(a > 0)) { shake($('#txForm .amt')); $('#amt').focus(); return; }
-  const cat = clean($('#catInput').value);
+  let cat = clean($('#catInput').value);
+  // Use the quick pick's spelling when it matches ("food" → "Food").
+  if (!sLoan) cat = S.cats[sType].find(c => c.toLowerCase() === cat.toLowerCase()) || cat;
   if (!cat) { shake($('#catInput')); $('#catInput').focus(); toast(sLoan ? 'Type the lender name' : sType === 'in' ? 'Type where it came from' : 'Type what it was for'); return; }
   const d = $('#date').value || today();
   const time = $('#time').value || nowTime();
@@ -589,7 +678,11 @@ $('#txForm').addEventListener('submit', e => {
   else S.tx.push({ id: uid(), type: sType, amount: a, cat, date: d, time, note, ts: Date.now() });
   save(); closeSheet();
   month = d.slice(0, 7); render();
-  toast(sType === 'in' ? 'Income saved' : 'Expense saved');
+  const b = sType === 'out' && budgetOf(cat);
+  if (b) {
+    const s = spentOn(b.cat, d.slice(0, 7)), left = b.limit - s;
+    toast(left < -EPS ? `⚠️ Over ${b.cat} budget by ${fmt(-left)}` : s / b.limit >= 0.8 ? `⚠️ ${b.cat}: only ${fmt(left)} left` : `Saved. ${b.cat}: ${fmt(left)} left`, 2800);
+  } else toast(sType === 'in' ? 'Income saved' : 'Expense saved');
 });
 $('#delTx').addEventListener('click', () => {
   if (!editing || !confirm('Delete this record?')) return;
@@ -617,6 +710,7 @@ function openDebtForm(mode, d) {
     ${isPay ? `<div class="chips"><button type="button" class="chip" id="payAll">Pay it all: ${fmt(left)}</button></div>` : ''}
     <div class="two"><label class="f">Date<input type="date" id="dDate" value="${today()}"></label><label class="f">Time<input type="time" id="dTime" value="${nowTime()}"></label></div>
     <label class="f">Note (optional)<input id="dNote" maxlength="80" placeholder="${isPay ? 'e.g. GCash transfer' : 'e.g. for tuition, pay by March'}"></label>
+    ${mode === 'new' ? '<label class="f">When do you need to pay it? (optional)<input type="date" id="dDue"></label>' : ''}
     <label class="check"><input type="checkbox" id="dCash" checked> ${isPay ? 'Deduct this from my balance' : 'Add this money to my balance'}</label>
     <button class="btn primary" type="submit">${isPay ? 'Save payment' : 'Save debt'}</button>
     ${mode !== 'new' ? '<button class="btn ghost" type="button" id="dBack">Back</button>' : ''}
@@ -636,6 +730,12 @@ function openDebtDetail(d) {
     <div class="big ${o > EPS ? 'neg' : 'pos'}" style="margin-bottom:10px">${o > EPS ? fmt(o) : 'Fully paid ✓'}</div>
     <div class="track"><div class="fill in" style="width:${b ? Math.min(100, paidAmt / b * 100).toFixed(1) : 0}%"></div></div>
     <p class="muted" style="margin-top:6px">Paid ${fmt(paidAmt)} of ${fmt(b)} borrowed</p>
+    ${o > EPS ? `<div class="duebox">
+      ${d.due ? `<b class="${daysUntil(d.due) < 0 ? 'neg' : daysUntil(d.due) <= 7 ? 'amber' : ''}">🔔 ${dueText(daysUntil(d.due))}</b> · ${dfull(d.due)}` : '<span class="muted">No due date. Set one to get a reminder.</span>'}
+      <div class="addcat" style="margin-top:10px"><input class="in" type="date" id="dDueEdit" value="${d.due || ''}"><button type="button" id="dDueSave">${d.due ? 'Change' : 'Set'}</button></div>
+      ${d.due ? `<button class="btn ghost" type="button" id="dIcs">📅 Add reminder to my phone's Calendar</button>
+        <button class="btn ghost" type="button" id="dDueClear" style="color:var(--mut)">Remove due date</button>` : ''}
+    </div>` : ''}
     <div class="two2">${o > EPS ? '<button class="btn primary" id="dPay">Record payment</button>' : ''}<button class="btn" id="dMore">Borrow more</button></div>
     <h4 style="margin-top:18px">History</h4>
     <div class="list">${es.map(e => `
@@ -655,6 +755,13 @@ $('#dbody').addEventListener('click', e => {
   if (id === 'dMore') return openDebtForm('more', dCur);
   if (id === 'dBack') return openDebtDetail(dCur);
   if (id === 'payAll') { $('#dAmt').value = owed(dCur).toFixed(2); return; }
+  if (id === 'dDueSave') {
+    const v = $('#dDueEdit').value;
+    if (!v) { shake($('#dDueEdit')); toast('Pick a date'); return; }
+    dCur.due = v; save(); openDebtDetail(dCur); render(); toast('Due date saved'); return;
+  }
+  if (id === 'dDueClear') { delete dCur.due; save(); openDebtDetail(dCur); render(); toast('Due date removed'); return; }
+  if (id === 'dIcs') { addReminder(dCur); return; }
   if (id === 'dDel') {
     if (confirm(`Delete ${dCur.lender} and all its history?`)) { S.debts = S.debts.filter(x => x !== dCur); save(); closeDebt(); render(); toast('Deleted'); }
     return;
@@ -679,6 +786,7 @@ $('#dbody').addEventListener('submit', e => {
     if (!name) { shake($('#dLender')); $('#dLender').focus(); toast('Type the lender name'); return; }
     d = S.debts.find(x => x.lender.toLowerCase() === name.toLowerCase());
     if (!d) { d = { id: uid(), lender: name, entries: [] }; S.debts.push(d); }
+    if ($('#dDue').value) d.due = $('#dDue').value;
   }
   if (dMode === 'pay' && a > owed(d) + EPS) { shake($('#dbody .amt')); toast(`You only owe ${fmt(owed(d))}`); return; }
   d.entries.push({
@@ -692,7 +800,150 @@ $('#dbody').addEventListener('submit', e => {
   toast(wasPay ? (owed(d) > EPS ? 'Payment saved' : `Fully paid ${d.lender}!`) : 'Debt saved');
 });
 
-document.querySelectorAll('[data-close]').forEach(bg => bg.addEventListener('click', () => { closeSheet(); closeDebt(); }));
+// A calendar file (.ics) with two alerts: 9 AM the day before, and 9 AM on the due date.
+function addReminder(d) {
+  const icsEsc = s => String(s).replace(/[\\;,]/g, m => '\\' + m);
+  const ymd = d.due.replace(/-/g, '');
+  const nx = new Date(toDate(d.due).getTime() + 864e5);
+  const ymd2 = nx.getFullYear() + pad2(nx.getMonth() + 1) + pad2(nx.getDate());
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const left = fmt(owed(d));
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Money Tracker//EN', 'BEGIN:VEVENT',
+    `UID:${d.id}-${ymd}@money-tracker`, `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${ymd}`, `DTEND;VALUE=DATE:${ymd2}`,
+    `SUMMARY:${icsEsc(`Pay ${d.lender} (${left})`)}`,
+    `DESCRIPTION:${icsEsc(`Remaining debt to ${d.lender}: ${left}. From Money Tracker.`)}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(`Pay ${d.lender} tomorrow`)}`, 'TRIGGER:-PT15H', 'END:VALARM',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(`Pay ${d.lender} today`)}`, 'TRIGGER:PT9H', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+  a.download = `pay-${d.lender.replace(/[^\w-]+/g, '-')}.ics`;
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('Opening Calendar…');
+}
+
+// ---------- savings goals ----------
+let gMode = null, gCur = null;
+function closeGoal() { $('#gsheet').hidden = true; gMode = null; gCur = null; }
+
+function openGoalForm(mode, g) {
+  gMode = mode; gCur = g || null;
+  $('#gbody').innerHTML = `<form autocomplete="off"><div class="grab"></div>
+    <h3 style="font-size:18px">${mode === 'new' ? 'New savings goal' : 'Edit goal'}</h3>
+    <label class="f">What are you saving for?<input id="gName" maxlength="40" placeholder="e.g. New phone, Emergency fund, Japan trip" value="${g ? esc(g.name) : ''}"></label>
+    <div class="lbl">Target amount</div>
+    <label class="amt"><span>₱</span><input id="gTarget" inputmode="decimal" placeholder="0.00" value="${g ? g.target : ''}"></label>
+    <label class="f">Target date (optional)<input type="date" id="gDeadline" value="${g && g.deadline ? g.deadline : ''}"></label>
+    <button class="btn primary" type="submit">Save goal</button>
+    ${g ? '<button class="btn ghost" type="button" id="gBack">Back</button>' : ''}
+  </form>`;
+  $('#gsheet').hidden = false;
+  if (!g) setTimeout(() => $('#gName')?.focus(), 60);
+}
+
+function openGoalMove(kind, g) {
+  gMode = kind; gCur = g;
+  const s = Math.max(0, savedIn(g)), left = Math.max(0, g.target - s), isAdd = kind === 'add';
+  $('#gbody').innerHTML = `<form autocomplete="off"><div class="grab"></div>
+    <h3 style="font-size:18px">${isAdd ? 'Add money to' : 'Take money from'} ${esc(g.name)}</h3>
+    <p class="muted">Saved so far: <b class="pos">${fmt(s)}</b>${left > EPS ? ` · ${fmt(left)} to go` : ''}</p>
+    <label class="amt"><span>₱</span><input id="gAmt" inputmode="decimal" placeholder="0.00"></label>
+    ${isAdd && left > EPS ? `<div class="chips"><button type="button" class="chip" id="gFill">Complete it: ${fmt(left)}</button></div>` : ''}
+    ${!isAdd ? `<div class="chips"><button type="button" class="chip" id="gAll">Take it all: ${fmt(s)}</button></div>` : ''}
+    <div class="two"><label class="f">Date<input type="date" id="gDate" value="${today()}"></label><label class="f">Time<input type="time" id="gTime" value="${nowTime()}"></label></div>
+    <label class="f">Note (optional)<input id="gNote" maxlength="80"></label>
+    <label class="check"><input type="checkbox" id="gCash" checked> ${isAdd ? 'Take this from my balance' : 'Put this back in my balance'}</label>
+    <button class="btn primary" type="submit">${isAdd ? 'Add to savings' : 'Withdraw'}</button>
+    <button class="btn ghost" type="button" id="gBack">Back</button>
+  </form>`;
+  $('#gsheet').hidden = false;
+  setTimeout(() => $('#gAmt')?.focus(), 60);
+}
+
+function openGoalDetail(g) {
+  gMode = 'detail'; gCur = g;
+  const s = Math.max(0, savedIn(g)), left = g.target - s, p = Math.min(100, s / g.target * 100);
+  let plan = '';
+  if (left > EPS && g.deadline) {
+    const days = daysUntil(g.deadline);
+    if (days < 0) plan = `<p class="muted neg">The target date (${dfull(g.deadline)}) has passed. Set a new one with Edit goal.</p>`;
+    else {
+      const weeks = Math.max(1, Math.ceil(days / 7));
+      plan = `<div class="duebox">🎯 Save <b>${fmt(left / weeks)}</b> a week for ${weeks} week${weeks === 1 ? '' : 's'} to reach it by ${dfull(g.deadline)}.</div>`;
+    }
+  }
+  const es = g.entries.slice().sort(cmp);
+  $('#gbody').innerHTML = `<div class="grab"></div>
+    <h3 style="font-size:20px;margin-bottom:6px">${esc(g.name)}</h3>
+    <div class="lbl">Saved</div>
+    <div class="big pos" style="margin-bottom:10px">${fmt(s)}</div>
+    <div class="track"><div class="fill in" style="width:${p.toFixed(1)}%"></div></div>
+    <p class="muted" style="margin-top:6px">${Math.floor(p)}% of ${fmt(g.target)} · ${left > EPS ? fmt(left) + ' to go' : 'Goal reached 🎉'}</p>
+    ${plan}
+    <div class="two2"><button class="btn primary" id="gAdd">Add money</button>${s > EPS ? '<button class="btn" id="gWithdraw">Withdraw</button>' : ''}</div>
+    ${es.length ? `<h4 style="margin-top:18px">History</h4>
+    <div class="list">${es.map(e => `
+      <button class="tx" data-gentry="${e.id}">
+        <div><div class="tc">${e.kind === 'add' ? 'Added' : 'Withdrew'}</div><div class="tn">${dshort(e.date)}, ${fmtTime(tTime(e))}${e.note ? ' · ' + esc(e.note) : ''}</div></div>
+        <div class="${e.kind === 'add' ? 'pos' : 'neg'}">${e.kind === 'add' ? '+' : '−'}${fmt(e.amount)}</div>
+      </button>`).join('')}</div>
+    <p class="muted" style="font-size:12px;margin-top:8px">Tap an entry to delete it.</p>` : ''}
+    <button class="btn ghost" id="gEdit">Edit goal</button>
+    <button class="btn ghost danger" id="gDel">Delete goal</button>`;
+  $('#gsheet').hidden = false;
+}
+
+$('#gbody').addEventListener('click', e => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'gAdd') return openGoalMove('add', gCur);
+  if (id === 'gWithdraw') return openGoalMove('withdraw', gCur);
+  if (id === 'gEdit') return openGoalForm('edit', gCur);
+  if (id === 'gBack') return openGoalDetail(gCur);
+  if (id === 'gFill') { $('#gAmt').value = (gCur.target - savedIn(gCur)).toFixed(2); return; }
+  if (id === 'gAll') { $('#gAmt').value = savedIn(gCur).toFixed(2); return; }
+  if (id === 'gDel') {
+    const s = savedIn(gCur);
+    if (confirm(`Delete "${gCur.name}"?${s > EPS ? ` The ${fmt(s)} you saved goes back to your cash.` : ''}`)) {
+      // Cash is computed from goal entries, so removing the goal puts its money back automatically.
+      S.goals = S.goals.filter(x => x !== gCur);
+      save(); closeGoal(); render(); toast('Goal deleted');
+    }
+    return;
+  }
+  const en = e.target.closest('[data-gentry]');
+  if (en) {
+    const entry = gCur.entries.find(x => x.id === en.dataset.gentry);
+    if (!confirm(`Delete this ${entry.kind === 'add' ? 'deposit' : 'withdrawal'} of ${fmt(entry.amount)}?`)) return;
+    gCur.entries = gCur.entries.filter(x => x !== entry);
+    save(); openGoalDetail(gCur); render(); toast('Deleted');
+  }
+});
+$('#gbody').addEventListener('submit', e => {
+  e.preventDefault();
+  if (gMode === 'new' || gMode === 'edit') {
+    const name = clean($('#gName').value), target = parseAmt($('#gTarget').value);
+    if (!name) { shake($('#gName')); $('#gName').focus(); toast('Name your goal'); return; }
+    if (!(target > 0)) { shake($('#gbody .amt')); $('#gTarget').focus(); return; }
+    const deadline = $('#gDeadline').value || null;
+    let g = gCur;
+    if (gMode === 'new') { g = { id: uid(), name, target, deadline, entries: [] }; S.goals.push(g); }
+    else Object.assign(g, { name, target, deadline });
+    save(); openGoalDetail(g); render(); toast(gMode === 'new' ? 'Goal created' : 'Goal updated');
+    return;
+  }
+  const a = parseAmt($('#gAmt').value);
+  if (!(a > 0)) { shake($('#gbody .amt')); $('#gAmt').focus(); return; }
+  const isAdd = gMode === 'add';
+  if (!isAdd && a > savedIn(gCur) + EPS) { shake($('#gbody .amt')); toast(`You only have ${fmt(savedIn(gCur))} saved`); return; }
+  gCur.entries.push({ id: uid(), kind: isAdd ? 'add' : 'withdraw', amount: a, date: $('#gDate').value || today(), time: $('#gTime').value || nowTime(), note: $('#gNote').value.trim(), cash: $('#gCash').checked, ts: Date.now() });
+  save();
+  const g = gCur, left = g.target - savedIn(g);
+  openGoalDetail(g); render();
+  toast(isAdd ? (left <= EPS ? `🎉 Goal reached: ${g.name}!` : `Saved. ${fmt(left)} to go`) : 'Withdrawn', 2400);
+});
+
+document.querySelectorAll('[data-close]').forEach(bg => bg.addEventListener('click', () => { closeSheet(); closeDebt(); closeGoal(); }));
 
 // ---------- main events ----------
 $('#prevM').onclick = () => shiftMonth(-1);
@@ -703,6 +954,14 @@ document.querySelectorAll('nav [data-v]').forEach(b => b.onclick = () => { view 
 $('#main').addEventListener('click', e => {
   const dc = e.target.closest('[data-debt]');
   if (dc) { openDebtDetail(S.debts.find(d => d.id === dc.dataset.debt)); return; }
+  const gc = e.target.closest('[data-goal]');
+  if (gc) { openGoalDetail(S.goals.find(g => g.id === gc.dataset.goal)); return; }
+  const db = e.target.closest('[data-delbudget]');
+  if (db) {
+    const b = S.budgets[+db.dataset.delbudget];
+    if (confirm(`Remove the ${b.cat} budget?`)) { S.budgets.splice(+db.dataset.delbudget, 1); save(); render(); toast('Budget removed'); }
+    return;
+  }
   const tx = e.target.closest('.tx[data-id]');
   if (tx) { openSheet(S.tx.find(t => t.id === tx.dataset.id)); return; }
   const hm = e.target.closest('[data-hmode]');
@@ -721,16 +980,17 @@ $('#main').addEventListener('click', e => {
   }
   switch (e.target.id) {
     case 'newDebt': openDebtForm('new'); break;
+    case 'newGoal': openGoalForm('new'); break;
     case 'showWelcome': showWelcome(); break;
     case 'setPin': showLock('set1'); break;
     case 'rmPin': if (confirm('Remove the PIN lock?')) { S.pin = null; save(); render(); toast('PIN removed'); } break;
-    case 'exp': shareFile(`money-tracker-backup-${today()}.json`, JSON.stringify({ start: S.start, tx: S.tx, cats: S.cats, debts: S.debts }, null, 1), 'application/json'); break;
+    case 'exp': shareFile(`money-tracker-backup-${today()}.json`, JSON.stringify({ start: S.start, tx: S.tx, cats: S.cats, debts: S.debts, budgets: S.budgets, goals: S.goals }, null, 1), 'application/json'); break;
     case 'csv': shareFile(`money-tracker-${today()}.csv`, toCSV(), 'text/csv'); break;
     case 'imp': $('#impFile').click(); break;
     case 'wipe':
-      if (!S.tx.length && !S.debts.length && S.start == null) { toast('Nothing to clear'); break; }
-      if (confirm(`Clear ${S.tx.length} record${S.tx.length === 1 ? '' : 's'}, ${S.debts.length} debt${S.debts.length === 1 ? '' : 's'} and your starting money? Your balance goes back to zero.`) && confirm('Last check: this cannot be undone. Clear everything?')) {
-        S.tx = []; S.debts = []; S.start = null; save();
+      if (!S.tx.length && !S.debts.length && !S.goals.length && S.start == null) { toast('Nothing to clear'); break; }
+      if (confirm(`Clear ${S.tx.length} record${S.tx.length === 1 ? '' : 's'}, ${S.debts.length} debt${S.debts.length === 1 ? '' : 's'}, ${S.goals.length} savings goal${S.goals.length === 1 ? '' : 's'} and your starting money? Your balance goes back to zero.`) && confirm('Last check: this cannot be undone. Clear everything?')) {
+        S.tx = []; S.debts = []; S.goals = []; S.start = null; save();
         view = 'home'; month = today().slice(0, 7); render(); window.scrollTo(0, 0);
         toast('Cleared. Starting from zero');
       }
@@ -744,6 +1004,15 @@ $('#main').addEventListener('submit', e => {
     const a = parseAmt(raw);
     if (raw === '' || !(a >= 0)) { shake($('#startAmt')); toast('Enter an amount'); return; }
     S.start = a; save(); render(); toast('Starting money saved');
+    return;
+  }
+  if (e.target.id === 'budgetForm') {
+    const cat = clean($('#bCat').value), lim = parseAmt($('#bAmt').value);
+    if (!cat) { shake($('#bCat')); $('#bCat').focus(); toast('Type a category'); return; }
+    if (!(lim > 0)) { shake($('#bAmt')); $('#bAmt').focus(); toast('Enter a monthly limit'); return; }
+    const b = budgetOf(cat);
+    if (b) b.limit = lim; else S.budgets.push({ cat, limit: lim });
+    save(); render(); toast(`${b ? b.cat : cat} budget: ${fmt(lim)} a month`);
     return;
   }
   const f = e.target, type = f.dataset.type, v = clean(f.querySelector('input').value);
@@ -761,6 +1030,8 @@ $('#main').addEventListener('change', e => {
       if (!confirm(`Import ${d.tx.length} records? This replaces your current data.`)) return;
       S.tx = d.tx; S.cats = d.cats; S.start = typeof d.start === 'number' ? d.start : null;
       S.debts = Array.isArray(d.debts) ? d.debts : [];
+      S.budgets = Array.isArray(d.budgets) ? d.budgets : [];
+      S.goals = Array.isArray(d.goals) ? d.goals : [];
       fixCats(S.cats); save(); render(); toast('Imported');
     } catch (err) { alert('That is not a valid backup file.'); }
   };
@@ -771,6 +1042,7 @@ function toCSV() {
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
   const rows = S.tx.map(t => ({ date: t.date, time: tTime(t), ts: t.ts, type: t.type === 'in' ? 'Income' : 'Expense', cat: t.cat, amount: t.amount, note: t.note }));
   S.debts.forEach(d => d.entries.forEach(e => rows.push({ date: e.date, time: tTime(e), ts: e.ts, type: e.kind === 'borrow' ? 'Borrowed' : 'Debt payment', cat: d.lender, amount: e.amount, note: e.note })));
+  S.goals.forEach(g => g.entries.forEach(e => rows.push({ date: e.date, time: tTime(e), ts: e.ts, type: e.kind === 'add' ? 'Added to savings' : 'Withdrew from savings', cat: g.name, amount: e.amount, note: e.note })));
   return 'Date,Time,Type,Category / Lender,Amount,Note\n' + rows.sort((a, b) => -cmp(a, b))
     .map(t => [t.date, t.time, t.type, q(t.cat), t.amount.toFixed(2), q(t.note || '')].join(',')).join('\n');
 }
@@ -823,7 +1095,7 @@ $('#pad').addEventListener('click', async e => {
   pinBusy = false;
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && S.pin) { closeSheet(); closeDebt(); showLock('unlock'); }
+  if (document.hidden && S.pin) { closeSheet(); closeDebt(); closeGoal(); showLock('unlock'); }
 });
 
 // ---------- welcome (first open) ----------
