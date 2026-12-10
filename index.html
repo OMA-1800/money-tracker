@@ -212,6 +212,7 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
     <div id="normalRows">
       <div class="lbl" id="accLbl">Received in</div>
       <div class="chips accchips" id="accChips"></div>
+      <input class="in" id="accNew" maxlength="24" placeholder="Type the account name, e.g. Maya, BDO" hidden style="margin:-6px 0 14px">
       <label class="check loan" id="loanWrap"><input type="checkbox" id="isLoan"><span id="loanLbl"></span></label>
       <div class="lbl" id="catLbl">Where did it come from?</div>
       <input class="in" id="catInput" maxlength="40" list="pastCats" placeholder="Type it here, or tap one below">
@@ -455,14 +456,18 @@ function homeHTML() {
     <h3>How much money do you have right now?</h3>
     <p class="muted">Enter how much is in each one. Leave it empty if it's zero. Your balance will count up and down from here.</p>
     <form id="startForm">${S.accounts.map(a => `
-      <label class="accedit" style="grid-template-columns:1fr 1.2fr"><span>${esc(a.name)}</span><input class="in" data-start="${a.id}" inputmode="decimal" placeholder="₱0.00"></label>`).join('')}
+      <label class="accedit" style="grid-template-columns:1fr 1.2fr"><span>${esc(a.name)}</span><input class="in" data-start="${a.id}" inputmode="decimal" placeholder="₱0.00" value="${a.start ? a.start : ''}"></label>`).join('')}
       <button class="btn primary">Set starting money</button>
     </form>
+    <p class="muted" style="margin:14px 0 8px">Keep money somewhere else? Type it here to add it to the list above:</p>
+    <form class="addcat" id="setupAccForm"><input class="in" id="setupAccName" maxlength="24" placeholder="e.g. Maya, BDO, Alkansya"><button>Add</button></form>
   </section>` : '';
   const accCard = `<section class="card"><h3>Where your money is</h3><div class="accs">
     ${S.accounts.map(a => { const b = accBal(a.id); return `<div><span>${esc(a.name)}</span><span class="${b < -EPS ? 'neg' : ''}">${sfmt(b)}</span></div>`; }).join('')}
     <div class="tot"><span>Total</span><span>${sfmt(cashBal())}</span></div></div>
-    <button class="btn ghost" id="newTransfer">⇄ Move money between accounts</button></section>`;
+    <div class="lbl" style="margin:14px 0 8px">Add where you keep money</div>
+    <form class="budget" id="homeAccForm"><input class="in" id="homeAccName" maxlength="24" placeholder="Name, e.g. Maya"><input class="in" id="homeAccAmt" inputmode="decimal" placeholder="₱ in it now"><button>Add</button></form>
+    ${S.accounts.length > 1 ? '<button class="btn ghost" id="newTransfer">⇄ Move money between accounts</button>' : ''}</section>`;
   const due = dueSoon();
   const remind = due.length ? `
   <section class="card remind"><h3>🔔 Payment reminders</h3><div class="list">${due.map(d => {
@@ -682,6 +687,16 @@ function setHTML() {
 
 // ---------- add / edit income & expense ----------
 let editing = null, sType = 'out', sLoan = false, sAcc = null, sFrom = null, sTo = null;
+const NEW_ACC = '__new';
+// "+ Other" account: make it from the typed name (or reuse one with the same name).
+function resolveAcc() {
+  if (sAcc !== NEW_ACC) return sAcc;
+  const n = clean($('#accNew').value);
+  if (!n) return null;
+  let a = S.accounts.find(x => x.name.toLowerCase() === n.toLowerCase());
+  if (!a) { a = { id: uid(), name: n, start: 0 }; S.accounts.push(a); }
+  return a.id;
+}
 
 // t: a record or transfer to edit; onDay: preset date; type: 'in' | 'out' | 'tr' for a new one.
 function openSheet(t, onDay, type) {
@@ -695,6 +710,7 @@ function openSheet(t, onDay, type) {
   $('#catInput').value = t && !isTr ? t.cat : '';
   $('#amt').value = t ? t.amount : '';
   $('#trFee').value = isTr && t && t.fee ? t.fee : '';
+  $('#accNew').value = '';
   $('#date').value = t ? t.date : onDay || (month === today().slice(0, 7) ? today() : month + '-01');
   $('#time').value = t ? tTime(t) : nowTime();
   $('#note').value = t ? (t.note || '') : '';
@@ -718,7 +734,9 @@ function drawSheet() {
   if (S.accounts.length < 2 && tr) { $('#trFrom').innerHTML = '<p class="empty">Add another account in Settings first.</p>'; $('#trTo').innerHTML = ''; return; }
   if (tr) { $('#trFrom').innerHTML = accChips(sFrom, 'data-from'); $('#trTo').innerHTML = accChips(sTo, 'data-to'); return; }
   $('#accLbl').textContent = sType === 'in' ? 'Received in' : 'Paid from';
-  $('#accChips').innerHTML = accChips(sAcc, 'data-acc');
+  $('#accChips').innerHTML = accChips(sAcc, 'data-acc')
+    + `<button type="button" class="chip ${sAcc === NEW_ACC ? 'on' : ''}" data-acc="${NEW_ACC}">+ Other</button>`;
+  $('#accNew').hidden = sAcc !== NEW_ACC;
   $('#loanWrap').hidden = !!editing;
   $('#loanLbl').textContent = sType === 'in' ? 'This is borrowed money (a loan)' : 'This is a payment for a debt';
   if (sLoan) {
@@ -751,7 +769,7 @@ $('#txForm').addEventListener('click', e => {
   const seg = e.target.closest('.seg [data-type]');
   if (seg && seg.dataset.type !== sType) { sType = seg.dataset.type; sLoan = false; $('#isLoan').checked = false; $('#catInput').value = ''; drawSheet(); return; }
   const ac = e.target.closest('[data-acc]');
-  if (ac) { sAcc = ac.dataset.acc; drawSheet(); return; }
+  if (ac) { sAcc = ac.dataset.acc; drawSheet(); if (sAcc === NEW_ACC) $('#accNew').focus(); return; }
   const fr = e.target.closest('[data-from]');
   if (fr) { if (fr.dataset.from === sTo) sTo = sFrom; sFrom = fr.dataset.from; drawSheet(); return; }
   const to = e.target.closest('[data-to]');
@@ -764,6 +782,7 @@ $('#txForm').addEventListener('submit', e => {
   const a = parseAmt($('#amt').value);
   if (!(a > 0)) { shake($('#txForm .amt')); $('#amt').focus(); return; }
   if (sType === 'tr') { saveTransfer(a); return; }
+  if (sAcc === NEW_ACC && !clean($('#accNew').value)) { shake($('#accNew')); $('#accNew').focus(); toast('Type the account name'); return; }
   let cat = clean($('#catInput').value);
   // Use the quick pick's spelling when it matches ("food" → "Food").
   if (!sLoan) cat = S.cats[sType].find(c => c.toLowerCase() === cat.toLowerCase()) || cat;
@@ -771,6 +790,13 @@ $('#txForm').addEventListener('submit', e => {
   const d = $('#date').value || today();
   const time = $('#time').value || nowTime();
   const note = $('#note').value.trim();
+  if (sLoan && sType === 'out') {
+    const debt0 = findDebt(cat);
+    if (!debt0 || owed(debt0) <= EPS) { shake($('#catInput')); toast(`No unpaid debt to ${cat}`); return; }
+    if (a > owed(debt0) + EPS) { shake($('#txForm .amt')); toast(`You only owe ${debt0.lender} ${fmt(owed(debt0))}`); return; }
+  }
+  // All checks passed: now it's safe to create a typed-in account.
+  sAcc = resolveAcc();
   if (sLoan) {
     let debt = findDebt(cat);
     if (sType === 'out') {
@@ -1195,11 +1221,21 @@ $('#main').addEventListener('submit', e => {
     S.start = startTotal(); save(); render(); toast('Accounts saved');
     return;
   }
-  if (e.target.id === 'newAccForm') {
-    const n = clean($('#newAccName').value);
-    if (!n) return;
-    if (S.accounts.some(a => a.name.toLowerCase() === n.toLowerCase())) { toast('Already in the list'); return; }
-    S.accounts.push({ id: uid(), name: n, start: 0 }); save(); render(); toast(`Added ${n}`);
+  if (e.target.id === 'newAccForm' || e.target.id === 'homeAccForm' || e.target.id === 'setupAccForm') {
+    const nameInp = e.target.querySelector('input');
+    const n = clean(nameInp.value);
+    if (!n) { shake(nameInp); nameInp.focus(); toast('Type the account name'); return; }
+    if (S.accounts.some(a => a.name.toLowerCase() === n.toLowerCase())) { shake(nameInp); toast('Already in the list'); return; }
+    // On Home you can also say how much is in it now (it becomes its starting money).
+    const amtInp = e.target.id === 'homeAccForm' ? $('#homeAccAmt') : null;
+    const raw = amtInp ? amtInp.value.replace(/[,₱\s]/g, '') : '', st = raw ? parseAmt(raw) : 0;
+    if (!(st >= 0)) { shake(amtInp); toast('Enter a valid amount'); return; }
+    // Keep amounts already typed in the first-time setup form.
+    const typed = {}; document.querySelectorAll('#startForm [data-start]').forEach(i => typed[i.dataset.start] = i.value);
+    S.accounts.push({ id: uid(), name: n, start: st });
+    if (S.start != null) S.start = startTotal();
+    save(); render(); toast(`Added ${n}${st ? ' with ' + fmt(st) : ''}`);
+    document.querySelectorAll('#startForm [data-start]').forEach(i => { if (typed[i.dataset.start]) i.value = typed[i.dataset.start]; });
     return;
   }
   if (e.target.id === 'budgetForm') {
