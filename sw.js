@@ -1,4 +1,4 @@
-﻿// Network-first para laging updated; cache fallback para gumana offline.
+// Network-first para laging updated; cache fallback para gumana offline.
 const CACHE = 'money-tracker-v16';
 const ASSETS = ['./', './index.html', './sync.js', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 // The Firebase code for sync (versioned URLs, so they never change): cache-first.
