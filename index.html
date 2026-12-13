@@ -234,6 +234,12 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
       <input class="in" id="catInput" maxlength="40" list="pastCats" placeholder="Type it here, or tap one below">
       <datalist id="pastCats"></datalist>
       <div class="chips" id="catChips"></div>
+      <div id="prodWrap" hidden>
+        <div class="lbl accq">Which product did you sell?</div>
+        <div class="chips" id="prodChips"></div>
+        <div id="qtyWrap"><div class="lbl">How many?</div>
+          <div class="qty"><button type="button" data-sq="-1">−</button><input class="in" id="sQty" inputmode="decimal" value="1"><button type="button" data-sq="1">+</button></div></div>
+      </div>
       <div class="lbl accq" id="accLbl">How did you receive it?</div>
       <div class="chips accchips" id="accChips"></div>
       <input class="in" id="accNew" maxlength="24" placeholder="Type the account name, e.g. Maya, BDO" hidden style="margin:-6px 0 14px">
@@ -809,6 +815,9 @@ function openSheet(t, onDay, type) {
   $('#date').value = t ? t.date : onDay || (month === today().slice(0, 7) ? today() : month + '-01');
   $('#time').value = t ? tTime(t) : nowTime();
   $('#note').value = t ? (t.note || '') : '';
+  // Linked stock sale: undefined = not chosen yet, null = "Not from my stocks", else a product id.
+  const lm = t && t.prod && S.products.find(x => x.id === t.prod)?.moves.find(m => m.id === t.move);
+  sProd = lm ? t.prod : undefined; $('#sQty').value = lm ? lm.qty : 1; autoAmt = lm ? t.amount : null;
   $('#delTx').hidden = !t;
   $('#delTx').textContent = isTr ? 'Delete this transfer' : 'Delete this record';
   drawSheet();
@@ -856,6 +865,50 @@ function drawChips() {
   else html = unpaid().map(d => chip(d.lender, ` <small style="opacity:.75">· ${fmt(owed(d))} left</small>`)).join('')
     || '<p class="empty">You have no unpaid debts.</p>';
   $('#catChips').innerHTML = html;
+  drawProdPick();
+}
+// ----- income ↔ stocks: an income from a product group (e.g. "Vape") takes the sold items out of stock -----
+let sProd, autoAmt = null;
+const prodMatches = cat => {
+  const c = clean(cat).toLowerCase();
+  if (!c) return [];
+  return S.products.filter(p => {
+    const g = (p.group || '').toLowerCase(), n = p.name.toLowerCase();
+    return g === c || n === c || (g && (g.startsWith(c) || c.startsWith(g))) || (c.length >= 3 && n.startsWith(c));
+  });
+};
+function drawProdPick() {
+  const on = sType === 'in' && !sLoan, ms = on ? prodMatches($('#catInput').value) : [];
+  const linked = editing && editing.prod;
+  if (on && linked && !ms.some(p => p.id === linked)) { const lp = S.products.find(x => x.id === linked); if (lp) ms.push(lp); }
+  if (sProd && !ms.some(p => p.id === sProd)) sProd = undefined;
+  $('#prodWrap').hidden = !ms.length;
+  if (!ms.length) return;
+  if (sProd === undefined && ms.length === 1) { sProd = ms[0].id; fillSaleAmt(); }
+  $('#prodChips').innerHTML = ms.map(p => `<button type="button" class="chip ${p.id === sProd ? 'on' : ''}" data-sprod="${p.id}">${esc(p.name)} <small style="opacity:.75">· ${qtyFmt(stockOf(p))} left</small></button>`).join('')
+    + `<button type="button" class="chip ${sProd === null ? 'on' : ''}" data-sprod="">Not from my stocks</button>`;
+  $('#qtyWrap').hidden = !sProd;
+}
+// Fill the amount from price × how many, unless you typed your own amount.
+function fillSaleAmt() {
+  const p = sProd && S.products.find(x => x.id === sProd), q = parseAmt($('#sQty').value);
+  if (!p || !p.price || !(q > 0)) return;
+  const cur = $('#amt').value.trim();
+  if (cur && parseAmt(cur) !== autoAmt) return;
+  autoAmt = Math.round(p.price * q * 100) / 100; $('#amt').value = autoAmt;
+}
+$('#sQty').addEventListener('input', fillSaleAmt);
+// Keep the stock move that belongs to an income record in step with it.
+function syncStockLink(t, link, amount, date, time) {
+  const oldP = t.prod && S.products.find(x => x.id === t.prod), oldM = oldP && oldP.moves.find(m => m.id === t.move);
+  if (oldM && oldM.kind === 'in') { Object.assign(oldM, { date, time, each: oldM.qty ? Math.round(amount / oldM.qty * 100) / 100 : oldM.each }); return; }
+  if (link && oldM && oldP === link.p) { Object.assign(oldM, { qty: link.q, each: Math.round(amount / link.q * 100) / 100, date, time }); return; }
+  if (oldM) oldP.moves = oldP.moves.filter(m => m !== oldM);
+  delete t.prod; delete t.move;
+  if (!link) return;
+  const m = { id: uid(), kind: 'out', qty: link.q, each: Math.round(amount / link.q * 100) / 100, date, time, note: '', txId: t.id, ts: Date.now() };
+  if (link.p.cost != null) m.cost = link.p.cost;
+  link.p.moves.push(m); t.prod = link.p.id; t.move = m.id;
 }
 $('#isLoan').addEventListener('change', e => { sLoan = e.target.checked; $('#catInput').value = ''; drawSheet(); });
 $('#catInput').addEventListener('input', drawChips);
@@ -869,6 +922,10 @@ $('#txForm').addEventListener('click', e => {
   if (fr) { if (fr.dataset.from === sTo) sTo = sFrom; sFrom = fr.dataset.from; drawSheet(); return; }
   const to = e.target.closest('[data-to]');
   if (to) { if (to.dataset.to === sFrom) sFrom = sTo; sTo = to.dataset.to; drawSheet(); return; }
+  const sp = e.target.closest('[data-sprod]');
+  if (sp) { sProd = sp.dataset.sprod || null; fillSaleAmt(); drawProdPick(); return; }
+  const sq = e.target.closest('[data-sq]');
+  if (sq) { $('#sQty').value = Math.max(1, (parseAmt($('#sQty').value) || 0) + +sq.dataset.sq); fillSaleAmt(); return; }
   const c = e.target.closest('[data-cat]');
   if (c) { $('#catInput').value = c.dataset.cat; drawChips(); }
 });
@@ -891,6 +948,18 @@ $('#txForm').addEventListener('submit', e => {
     if (!debt0 || owed(debt0) <= EPS) { shake($('#catInput')); toast(`No unpaid debt to ${cat}`); return; }
     if (a > owed(debt0) + EPS) { shake($('#txForm .amt')); toast(`You only owe ${debt0.lender} ${fmt(owed(debt0))}`); return; }
   }
+  let link = null;
+  if (sType === 'in' && !sLoan && !$('#prodWrap').hidden) {
+    if (sProd === undefined) { shake($('#prodChips')); toast('Pick which product you sold'); return; }
+    if (sProd) {
+      const p = S.products.find(x => x.id === sProd), q = parseAmt($('#sQty').value);
+      if (!(q > 0)) { shake($('#sQty')); $('#sQty').focus(); toast('How many did you sell?'); return; }
+      const mine = editing && editing.prod === p.id ? p.moves.find(m => m.id === editing.move) : null;
+      const have = stockOf(p) + (mine && mine.kind === 'out' ? mine.qty : 0);
+      if (q > have + EPS && !confirm(`You only have ${qtyFmt(have)} ${p.name} in stock. Save anyway?`)) return;
+      link = { p, q };
+    }
+  }
   // All checks passed: now it's safe to create a typed-in account.
   sAcc = resolveAcc();
   if (sLoan) {
@@ -906,12 +975,14 @@ $('#txForm').addEventListener('submit', e => {
     toast(sType === 'in' ? `Added to Debts: ${debt.lender}` : (owed(debt) > EPS ? `Paid. ${fmt(owed(debt))} left` : `Fully paid ${debt.lender}!`));
     return;
   }
+  let rec = editing;
   if (editing) {
     Object.assign(editing, { type: sType, amount: a, cat, date: d, time, note, acc: sAcc });
     // Editing a transfer's fee record keeps the transfer in step.
     const tr = editing.trId && S.transfers.find(x => x.id === editing.trId);
     if (tr) tr.fee = a;
-  } else S.tx.push({ id: uid(), type: sType, amount: a, cat, date: d, time, note, acc: sAcc, ts: Date.now() });
+  } else { rec = { id: uid(), type: sType, amount: a, cat, date: d, time, note, acc: sAcc, ts: Date.now() }; S.tx.push(rec); }
+  syncStockLink(rec, link, a, d, time);
   S.lastAcc = sAcc;
   save(); closeSheet();
   month = d.slice(0, 7); render();
@@ -919,7 +990,8 @@ $('#txForm').addEventListener('submit', e => {
   if (b) {
     const s = spentOn(b.cat, d.slice(0, 7)), left = b.limit - s;
     toast(left < -EPS ? `⚠️ Over ${b.cat} budget by ${fmt(-left)}` : s / b.limit >= 0.8 ? `⚠️ ${b.cat}: only ${fmt(left)} left` : `Saved. ${b.cat}: ${fmt(left)} left`, 2800);
-  } else toast(sType === 'in' ? 'Income saved' : 'Expense saved');
+  } else if (link) { const left = stockOf(link.p); toast(`Income saved. ${link.p.name}: ${qtyFmt(left)} left${isLow(link.p) ? ' ⚠️' : ''}`, 2800); }
+  else toast(sType === 'in' ? 'Income saved' : 'Expense saved');
 });
 $('#delTx').addEventListener('click', () => {
   if (!editing) return;
