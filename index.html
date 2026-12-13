@@ -139,6 +139,10 @@ header{position:relative}
 .accs div{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .accs div:first-child{border-top:0;padding-top:0}
 .accs .tot{font-weight:700}
+.accs .accrow{gap:2px}
+.accs .accrow .accn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.accs .accrow>span:nth-child(2){margin-right:4px}
+.accs .tot{padding-right:72px}
 .accedit{display:grid;grid-template-columns:1.2fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center}
 .accedit input{margin:0;min-width:0}
 .accedit button{background:none;border:0;color:var(--mut);font-size:20px;width:32px;height:44px}
@@ -276,6 +280,12 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
 <div class="sheet" id="dsheet" hidden data-type="in">
   <div class="sheet-bg" data-close></div>
   <div class="sheet-body" id="dbody"></div>
+</div>
+
+<!-- account sheet: rename / delete (content is drawn by JS) -->
+<div class="sheet" id="asheet" hidden data-type="in">
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-body" id="abody"></div>
 </div>
 
 <!-- product / stock sheet (content is drawn by JS) -->
@@ -612,7 +622,7 @@ function homeHTML() {
     </form>
   </section>` : '';
   const accCard = `<section class="card"><h3>Where your money is</h3><div class="accs">
-    ${S.accounts.map(a => { const b = accBal(a.id); return `<div><span>${esc(a.name)}</span><span class="${b < -EPS ? 'neg' : ''}">${sfmt(b)}</span></div>`; }).join('')}
+    ${S.accounts.map(a => { const b = accBal(a.id); return `<div class="accrow"><span class="accn">${esc(a.name)}</span><span class="${b < -EPS ? 'neg' : ''}">${sfmt(b)}</span><button type="button" class="txact" data-accedit="${a.id}" aria-label="Edit ${esc(a.name)}">${PEN}</button><button type="button" class="txact txdel" data-delacc="${a.id}" aria-label="Delete ${esc(a.name)}">${TRASH}</button></div>`; }).join('')}
     <div class="tot"><span>Total</span><span>${sfmt(cashBal())}</span></div></div>
     <button type="button" class="tray" id="toggleAccAdd" aria-expanded="${!S.accAddClosed}">
       <span>Add where you keep money</span><span class="tray-ic">${S.accAddClosed ? '+' : '−'}</span>
@@ -809,7 +819,7 @@ function setHTML() {
   </section>`;
   return `
   <section class="card"><h3>Accounts and starting money</h3>
-    <p class="muted">Where you keep your money (Cash, GCash, BPI…). Rename them, change how much each had when you started tracking, or add more. An account with records can't be removed.</p>
+    <p class="muted">Where you keep your money (Cash, GCash, BPI…). Rename them, change how much each had when you started tracking, or add more. Tap × to delete one; if it has records, you choose where they go.</p>
     <form id="accForm">
       <div class="accedit" style="margin-bottom:4px"><span class="lbl">Name</span><span class="lbl">Starting money</span><span></span></div>
       ${S.accounts.map(a => `<div class="accedit">
@@ -1390,7 +1400,7 @@ $('#gbody').addEventListener('submit', e => {
   toast(isAdd ? (left <= EPS ? `🎉 Goal reached: ${g.name}!` : `Saved. ${fmt(left)} to go`) : 'Withdrawn', 2400);
 });
 
-document.querySelectorAll('[data-close]').forEach(bg => bg.addEventListener('click', () => { closeSheet(); closeDebt(); closeGoal(); closeProd(); }));
+document.querySelectorAll('[data-close]').forEach(bg => bg.addEventListener('click', () => { closeSheet(); closeDebt(); closeGoal(); closeProd(); closeAcc(); }));
 
 // ---------- stocks (inventory) ----------
 // A product keeps a list of stock moves: 'in' (restock), 'out' (sold), 'adj' (count fix, signed).
@@ -1614,6 +1624,82 @@ $('#pbody').addEventListener('submit', e => {
   toast(sell ? `Sold ${qtyFmt(qty)}. ${qtyFmt(left)} left${isLow(p) ? ' ⚠️' : ''}` : `Restocked. You have ${qtyFmt(left)}`, 2600);
 });
 
+// ---------- accounts: rename / delete ----------
+// How many records use an account (income/expense, transfers, debt and savings entries).
+const accCount = id => S.tx.filter(t => t.acc === id).length + S.transfers.filter(t => t.from === id || t.to === id).length
+  + S.debts.reduce((n, d) => n + d.entries.filter(e => e.acc === id).length, 0) + S.goals.reduce((n, g) => n + g.entries.filter(e => e.acc === id).length, 0);
+let aCur = null, aTo = null;
+function closeAcc() { $('#asheet').hidden = true; aCur = null; }
+function openAcc(a, del) {
+  aCur = a; aTo = null;
+  const n = accCount(a.id), others = S.accounts.filter(x => x !== a);
+  $('#abody').innerHTML = del ? `<div class="grab"></div>
+    <h3 style="font-size:18px">Delete ${esc(a.name)}</h3>
+    <p class="muted">${esc(a.name)} has <b>${n} record${n === 1 ? '' : 's'}</b>${a.start ? ` and ${fmt(a.start)} starting money` : ''}. Where should ${n === 1 ? 'it' : 'they'} go? Pick the right account (for example, if you typed the bank name wrong).</p>
+    <div class="lbl accq">Move ${n === 1 ? 'it' : 'them'} to</div>
+    <div class="chips accchips" id="aToChips">${others.map(x => `<button type="button" class="chip" data-ato="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+    <button class="btn primary" type="button" id="aMoveDel" style="background:var(--out);color:#2a0606">Move and delete ${esc(a.name)}</button>
+    <button class="btn ghost" type="button" id="aBack">Back</button>`
+  : `<form autocomplete="off"><div class="grab"></div>
+    <h3 style="font-size:18px">Edit ${esc(a.name)}</h3>
+    <label class="f">Name<input id="aName" maxlength="24" value="${esc(a.name)}"></label>
+    <label class="f">Starting money<input id="aStart" inputmode="decimal" value="${(a.start || 0).toFixed(2)}"></label>
+    <p class="muted" style="font-size:13px">Starting money is what it had when you started tracking. Balance now: <b>${sfmt(accBal(a.id))}</b></p>
+    <button class="btn primary" type="submit">Save</button>
+    <button class="btn ghost danger" type="button" id="aDel">Delete this account</button>
+  </form>`;
+  $('#asheet').hidden = false;
+}
+async function deleteAccount(a) {
+  if (!a) return;
+  if (S.accounts.length <= 1) { toast('You need at least one account'); return; }
+  if (accCount(a.id)) return openAcc(a, true);
+  if (!await ask(`Delete ${a.name}?`, `It has no records${a.start ? `, and its ${fmt(a.start)} starting money is removed too` : ''}. This can't be undone.`)) return;
+  S.accounts = S.accounts.filter(x => x !== a);
+  if (S.lastAcc === a.id) S.lastAcc = null;
+  S.start = S.start == null ? null : startTotal();
+  save(); closeAcc(); render(); toast(`${a.name} deleted`);
+}
+// Moves every record (and the starting money) from one account to another, then deletes it.
+function mergeAccount(a, to) {
+  S.tx.forEach(t => { if (t.acc === a.id) t.acc = to.id; });
+  S.debts.forEach(d => d.entries.forEach(e => { if (e.acc === a.id) e.acc = to.id; }));
+  S.goals.forEach(g => g.entries.forEach(e => { if (e.acc === a.id) e.acc = to.id; }));
+  S.transfers.forEach(t => { if (t.from === a.id) t.from = to.id; if (t.to === a.id) t.to = to.id; });
+  // A transfer from an account to itself means nothing now; its fee stays as a normal expense.
+  S.transfers.filter(t => t.from === t.to).forEach(t => S.tx.forEach(x => { if (x.trId === t.id) delete x.trId; }));
+  S.transfers = S.transfers.filter(t => t.from !== t.to);
+  to.start = Math.round(((to.start || 0) + (a.start || 0)) * 100) / 100;
+  S.accounts = S.accounts.filter(x => x !== a);
+  if (S.lastAcc === a.id) S.lastAcc = to.id;
+  if (S.start != null) S.start = startTotal();
+}
+$('#abody').addEventListener('click', async e => {
+  const id = e.target.closest('button')?.id;
+  if (id === 'aDel') return deleteAccount(aCur);
+  if (id === 'aBack') return openAcc(aCur);
+  const t = e.target.closest('[data-ato]');
+  if (t) { aTo = t.dataset.ato; document.querySelectorAll('#aToChips .chip').forEach(c => c.classList.toggle('on', c === t)); return; }
+  if (id === 'aMoveDel') {
+    const to = S.accounts.find(x => x.id === aTo), a = aCur;
+    if (!to) { shake($('#aToChips')); toast('Pick where the records go'); return; }
+    const n = accCount(a.id);
+    if (!await ask(`Delete ${a.name}?`, `Its ${n} record${n === 1 ? '' : 's'}${a.start ? ` and ${fmt(a.start)} starting money` : ''} move to ${to.name}. This can't be undone.`)) return;
+    mergeAccount(a, to);
+    save(); closeAcc(); render(); toast(`${a.name} deleted. Records moved to ${to.name}`, 2600);
+  }
+});
+$('#abody').addEventListener('submit', e => {
+  e.preventDefault();
+  const a = aCur, n = clean($('#aName').value), raw = $('#aStart').value.replace(/[,₱\s]/g, ''), st = raw ? parseAmt(raw) : 0;
+  if (!n) { shake($('#aName')); $('#aName').focus(); toast('Type the account name'); return; }
+  if (S.accounts.some(x => x !== a && x.name.toLowerCase() === n.toLowerCase())) { shake($('#aName')); toast(`You already have ${n}. To join them, delete this one and move its records there.`, 3200); return; }
+  if (!(st >= 0)) { shake($('#aStart')); toast('Enter a valid starting amount'); return; }
+  a.name = n; a.start = st;
+  if (S.start != null) S.start = startTotal();
+  save(); closeAcc(); render(); toast('Saved');
+});
+
 // ---------- main events ----------
 $('#prevM').onclick = () => shiftMonth(-1);
 $('#nextM').onclick = () => shiftMonth(1);
@@ -1641,13 +1727,9 @@ $('#main').addEventListener('click', e => {
   const trb = e.target.closest('[data-tr]');
   if (trb) { openSheet(S.transfers.find(t => t.id === trb.dataset.tr)); return; }
   const dela = e.target.closest('[data-delacc]');
-  if (dela) {
-    const a = S.accounts.find(x => x.id === dela.dataset.delacc);
-    if (S.accounts.length <= 1) { toast('You need at least one account'); return; }
-    if (accUsed(a.id)) { toast(`${a.name} has records, so it can't be removed`, 2400); return; }
-    if (confirm(`Remove ${a.name}?`)) { S.accounts = S.accounts.filter(x => x !== a); S.start = S.start == null ? null : startTotal(); save(); render(); toast('Removed'); }
-    return;
-  }
+  if (dela) { deleteAccount(S.accounts.find(x => x.id === dela.dataset.delacc)); return; }
+  const acce = e.target.closest('[data-accedit]');
+  if (acce) { openAcc(S.accounts.find(x => x.id === acce.dataset.accedit)); return; }
   const gc = e.target.closest('[data-goal]');
   if (gc) { openGoalDetail(S.goals.find(g => g.id === gc.dataset.goal)); return; }
   const db = e.target.closest('[data-delbudget]');
