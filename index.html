@@ -19,7 +19,7 @@ html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-sys
 body{padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom));min-height:100vh;-webkit-user-select:none;user-select:none}
 button{cursor:pointer}
 [hidden]{display:none!important}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 16px 8px}
+header{position:relative;z-index:5;background:var(--bg);padding:14px 16px 8px}
 h1{font-size:22px;margin:0 0 10px;letter-spacing:.02em}
 .monthbar{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:999px;padding:4px}
 .monthbar button{background:none;border:0;color:var(--tx);width:36px;height:36px;border-radius:50%;font-size:20px}
@@ -106,7 +106,9 @@ nav .add{width:60px;height:60px;border-radius:50%;background:var(--in);color:#06
 .sheet[data-type=tr] .btn.primary{background:var(--tr);color:#071a33}
 .sheet[data-type=tr] .chip.on,.accchips .chip.on{background:var(--tr);border-color:var(--tr);color:#071a33}
 .accchips{margin:8px 0 14px}
-.gear{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 8px);width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--mut);display:grid;place-items:center}
+.hrow{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.hrow h1{margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gear{flex:none;margin-right:-8px;width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--mut);display:grid;place-items:center}
 .gear.on{color:var(--tx);background:var(--card2)}
 .foldh{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;padding:0;margin:0 0 12px;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
 .foldh[aria-expanded=false]{margin:0}
@@ -160,8 +162,7 @@ nav .add{width:60px;height:60px;border-radius:50%;background:var(--in);color:#06
 .tray{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;border-top:1px solid var(--line);color:var(--mut);font:inherit;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:14px 0 10px;margin-top:12px;cursor:pointer}
 .tray-ic{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--card2);color:var(--tx);font-size:18px;font-weight:500;letter-spacing:0;line-height:1}
 .tray-body{padding-bottom:4px}
-header{position:relative}
-.syncdot{position:absolute;right:58px;top:calc(env(safe-area-inset-top) + 18px);font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--line);color:var(--mut)}
+.syncdot{flex:none;font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--line);color:var(--mut)}
 .syncdot::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px;background:currentColor}
 .syncdot.synced{color:var(--in)}.syncdot.saving,.syncdot.connecting{color:var(--tr)}.syncdot.offline{color:#f0b340}.syncdot.error{color:var(--out)}
 .sycode{font-size:28px;font-weight:700;letter-spacing:3px;text-align:center;padding:14px;border:1px dashed var(--line);border-radius:14px;margin:6px 0 10px;font-variant-numeric:tabular-nums}
@@ -239,9 +240,7 @@ input.in,select.in,.f input{display:block;width:100%;margin-top:6px;background:v
 </head>
 <body>
 <header>
-  <h1 id="title">MONEY TRACKER</h1>
-  <button class="gear" id="gearBtn" data-v="set" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-  <span class="syncdot" id="syncDot" hidden></span>
+  <div class="hrow"><h1 id="title">MONEY TRACKER</h1><span class="syncdot" id="syncDot" hidden></span><button class="gear" id="gearBtn" data-v="set" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   <div class="monthbar" id="monthbar">
     <button id="prevM" aria-label="Previous month">‹</button>
     <button type="button" id="monthLabel" aria-label="Open the calendar"></button>
@@ -292,7 +291,8 @@ input.in,select.in,.f input{display:block;width:100%;margin-top:6px;background:v
         <div id="qtyWrap"><div class="lbl">How many?</div>
           <div class="qty"><button type="button" data-sq="-1">−</button><input class="in" id="sQty" inputmode="decimal" value="1"><button type="button" data-sq="1">+</button></div></div>
       </div>
-      <div id="bizWrap" hidden><div class="lbl">For a business? (optional)</div><div class="chips" id="bizChips"></div></div>
+      <div id="bizWrap" hidden><div class="lbl">For a business? (optional)</div><div class="chips" id="bizChips"></div>
+        <input class="in" id="bizNew" maxlength="30" placeholder="Type the business name, e.g. Vape, WZGD" style="margin:-4px 0 14px"></div>
       <div class="lbl accq" id="accLbl">How did you receive it?</div>
       <div class="chips accchips" id="accChips"></div>
       <input class="in" id="accNew" maxlength="24" placeholder="Type the account name, e.g. Maya, BDO" hidden style="margin:-6px 0 14px">
@@ -999,7 +999,7 @@ function openSheet(t, onDay, type) {
   // Linked stock sale: undefined = not chosen yet, null = "Not from my stocks", else a product id.
   const lm = t && t.prod && S.products.find(x => x.id === t.prod)?.moves.find(m => m.id === t.move);
   sProd = lm ? t.prod : undefined; $('#sQty').value = lm ? lm.qty : 1; autoAmt = lm ? t.amount : null;
-  sBiz = t && t.biz ? t.biz : null;
+  sBiz = t && t.biz ? t.biz : null; $('#bizNew').value = '';
   sRec = null; $('#isRepeat').checked = false;
   $('#delTx').hidden = !t;
   $('#delTx').textContent = isTr ? 'Delete this transfer' : 'Delete this record';
@@ -1057,12 +1057,14 @@ function drawChips() {
 }
 let sBiz = null;
 function drawBiz() {
-  const gs = sType === 'out' && !sLoan ? prodGroups() : [];
-  $('#bizWrap').hidden = !gs.length;
-  if (!gs.length) return;
-  const auto = !sBiz && bizOf({ cat: $('#catInput').value });
-  $('#bizChips').innerHTML = gs.map(g => `<button type="button" class="chip ${(sBiz || auto || '').toLowerCase() === g.toLowerCase() ? 'on' : ''}" data-biz="${esc(g)}">${esc(g)}</button>`).join('');
+  const on = sType === 'out' && !sLoan;
+  $('#bizWrap').hidden = !on;
+  if (!on) return;
+  const typed = clean($('#bizNew').value);
+  $('#bizChips').innerHTML = bizNames().map(g => `<button type="button" class="chip ${!typed && (sBiz || '').toLowerCase() === g.toLowerCase() ? 'on' : ''}" data-biz="${esc(g)}">${esc(g)}</button>`).join('');
+  $('#bizChips').hidden = !bizNames().length;
 }
+$('#bizNew').addEventListener('input', () => { sBiz = clean($('#bizNew').value) || null; drawBiz(); });
 // ----- income ↔ stocks: an income from a product group (e.g. "Vape") takes the sold items out of stock -----
 let sProd, autoAmt = null;
 const prodMatches = cat => {
@@ -1119,7 +1121,7 @@ $('#txForm').addEventListener('click', e => {
   const to = e.target.closest('[data-to]');
   if (to) { if (to.dataset.to === sFrom) sFrom = sTo; sTo = to.dataset.to; drawSheet(); return; }
   const bz = e.target.closest('[data-biz]');
-  if (bz) { sBiz = sBiz && sBiz.toLowerCase() === bz.dataset.biz.toLowerCase() ? null : bz.dataset.biz; drawBiz(); return; }
+  if (bz) { const typed = clean($('#bizNew').value); sBiz = !typed && sBiz && sBiz.toLowerCase() === bz.dataset.biz.toLowerCase() ? null : bz.dataset.biz; $('#bizNew').value = ''; drawBiz(); return; }
   const sp = e.target.closest('[data-sprod]');
   if (sp) { sProd = sp.dataset.sprod || null; fillSaleAmt(); drawProdPick(); return; }
   const sq = e.target.closest('[data-sq]');
@@ -1181,7 +1183,7 @@ $('#txForm').addEventListener('submit', e => {
     if (tr) tr.fee = a;
   } else { rec = { id: uid(), type: sType, amount: a, cat, date: d, time, note, acc: sAcc, ts: Date.now() }; S.tx.push(rec); }
   syncStockLink(rec, link, a, d, time);
-  if (sType === 'out' && sBiz) rec.biz = sBiz; else delete rec.biz;
+  if (sType === 'out' && sBiz) rec.biz = bizNames().find(g => g.toLowerCase() === sBiz.toLowerCase()) || capFirst(sBiz); else delete rec.biz;
   // Paying a monthly item marks it done for that month; ticking "Repeats" makes a new one.
   const rr = sRec && S.recurring.find(x => x.id === sRec);
   if (rr && !editing) rr.done = { ...rr.done, [d.slice(0, 7)]: rec.id };
@@ -1546,14 +1548,23 @@ function salesIn(m, prods = S.products) {
 }
 
 // Which business a record belongs to: tagged on the record, or its category names a product group ("Vape", "Vape stock").
+// Your businesses: product groups from Stocks, plus any business you typed on an expense.
+function bizNames() {
+  const seen = new Map();
+  [...prodGroups(), ...S.tx.map(t => t.biz).filter(Boolean)].forEach(n => { const k = n.toLowerCase(); if (!seen.has(k)) seen.set(k, n); });
+  return [...seen.values()];
+}
+// A record counts for a business only when you tagged it, it came from Stocks, or an income is named after it.
 function bizOf(t) {
-  if (t.biz) return prodGroups().find(g => g.toLowerCase() === t.biz.toLowerCase()) || null;
-  const c = (t.cat || '').toLowerCase();
-  return prodGroups().find(g => { const k = g.toLowerCase(); return c === k || c.startsWith(k + ' '); }) || null;
+  const names = bizNames(), find = n => names.find(g => g.toLowerCase() === (n || '').toLowerCase()) || null;
+  if (t.biz) return find(t.biz) || t.biz;
+  const p = t.prod && S.products.find(x => x.id === t.prod);
+  if (p && p.group) return find(p.group);
+  return t.type === 'in' ? find(t.cat) : null;
 }
 // Per business this month: sales (from stock, paid or on credit) + other income − money spent on it.
 function bizReport(m) {
-  const rows = prodGroups().map(g => ({ g, sales: 0, credit: 0, other: 0, costs: 0 })), R = g => rows.find(r => r.g === g);
+  const rows = bizNames().map(g => ({ g, sales: 0, credit: 0, other: 0, costs: 0 })), R = g => rows.find(r => r.g.toLowerCase() === (g || '').toLowerCase());
   S.products.forEach(p => p.group && R(p.group) && p.moves.forEach(x => {
     if (x.kind !== 'out' || !x.date.startsWith(m)) return;
     const v = x.qty * (x.each || 0); R(p.group).sales += v; if (x.debtId) R(p.group).credit += v;
@@ -1599,7 +1610,7 @@ function stocksHTML() {
         <div><div class="lbl">Spent</div><div class="neg">${fmt(r.costs)}</div></div>
         <div><div class="lbl">Left</div><div class="${r.net < -EPS ? 'neg' : 'pos'}">${sfmt(r.net)}</div></div>
       </div>${r.credit > EPS ? `<div class="tn" style="margin-top:6px">${fmt(r.credit)} of it is still owed to you</div>` : ''}</div>`).join('')}
-    <p class="muted" style="font-size:12px;margin:10px 0 0">Spent = restocks and expenses for that business. Tag an expense to a business when you add it.</p></section>` : '')
+    <p class="muted" style="font-size:12px;margin:10px 0 0">Spent = restocks, plus expenses you marked "For a business" when you added them.</p></section>` : '')
     + (best.length ? `<section class="card"><h3>Best sellers in ${monthLabel(month)}</h3><div class="list">${best.map((x, i) => `
     <button class="tx" data-prod="${x.p.id}"><div><div class="tc">${i + 1}. ${esc(x.p.name)}</div><div class="tn">${qtyFmt(stockOf(x.p))} left</div></div>
       <div style="text-align:right"><div>${qtyFmt(x.qty)} sold</div><div class="tn">${fmt(x.money)}</div></div></button>`).join('')}</div></section>` : '');
