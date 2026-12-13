@@ -66,6 +66,7 @@ function localItems() {
   S.debts.forEach(x => put('debt_' + x.id, 'debt', x));
   S.goals.forEach(x => put('goal_' + x.id, 'goal', x));
   (S.products || []).forEach(x => put('prod_' + x.id, 'prod', x));
+  (S.recurring || []).forEach(x => put('rec_' + x.id, 'rec', x));
   S.accounts.forEach((x, i) => put('acc_' + x.id, 'acc', { ...x, ord: i }));
   S.budgets.forEach(x => put('bud_' + encodeURIComponent(x.cat.toLowerCase()), 'bud', x));
   put('meta', 'meta', { cats: S.cats, start: S.start ?? null });
@@ -73,7 +74,7 @@ function localItems() {
 }
 function applyItems(items) {
   const all = [...items.values()], of = k => all.filter(x => x.k === k).map(x => plain(x.d));
-  S.tx = of('tx'); S.transfers = of('tr'); S.debts = of('debt'); S.goals = of('goal'); S.budgets = of('bud'); S.products = of('prod');
+  S.tx = of('tx'); S.transfers = of('tr'); S.debts = of('debt'); S.goals = of('goal'); S.budgets = of('bud'); S.products = of('prod'); S.recurring = of('rec');
   const accs = of('acc').sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0)).map(({ ord, ...a }) => a);
   if (accs.length) S.accounts = accs;
   const meta = items.get('meta');
@@ -200,7 +201,7 @@ function keepBackup() {
   if (hasData()) localStorage.setItem(BACKUP_KEY, JSON.stringify({ at: new Date().toISOString(), data: S }));
 }
 function clearSynced() {
-  S.tx = []; S.transfers = []; S.debts = []; S.goals = []; S.budgets = []; S.products = [];
+  S.tx = []; S.transfers = []; S.debts = []; S.goals = []; S.budgets = []; S.products = []; S.recurring = [];
 }
 
 async function afterSignIn() {
@@ -305,7 +306,7 @@ async function act(a, form) {
     if (!b) return;
     if (!confirm(`Add back the records this phone had before syncing (saved ${new Date(b.at).toLocaleDateString()})?\n\nThey are added to the current records${SY.book ? ' and shared with your partner' : ''}. Records already here are kept.`)) return;
     const d = b.data, have = (arr, x) => arr.some(y => y.id === x.id);
-    for (const k of ['tx', 'transfers', 'debts', 'goals', 'products']) (d[k] || []).forEach(x => { if (!have(S[k], x)) S[k].push(x); });
+    for (const k of ['tx', 'transfers', 'debts', 'goals', 'products', 'recurring']) (d[k] || []).forEach(x => { if (!have(S[k], x)) S[k].push(x); });
     (d.accounts || []).forEach(x => { if (!have(S.accounts, x)) S.accounts.push(x); });
     localStorage.removeItem(BACKUP_KEY);
     save(); render(); toast('Old records added back');

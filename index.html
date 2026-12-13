@@ -108,12 +108,41 @@ nav .add{width:60px;height:60px;border-radius:50%;background:var(--in);color:#06
 .accchips{margin:8px 0 14px}
 .gear{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 8px);width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--mut);display:grid;place-items:center}
 .gear.on{color:var(--tx);background:var(--card2)}
+.foldh{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;padding:0;margin:0 0 12px;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.foldh[aria-expanded=false]{margin:0}
+.foldh h3{margin:0}
+.cmp{margin:0 0 6px;font-size:14px}
+.mchart{display:flex;gap:8px;align-items:flex-end;height:120px;margin-top:12px}
+.mcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.mcol span{font-size:11px;color:var(--mut)}
+.mcol.cur span{color:var(--tx);font-weight:700}
+.mbars{flex:1;width:100%;display:flex;gap:3px;align-items:flex-end;justify-content:center}
+.mbars i{width:38%;max-width:14px;border-radius:4px 4px 0 0;min-height:2px}
+.bi{background:var(--in)}.bo{background:var(--out)}
+.mcol:not(.cur) .mbars i{opacity:.55}
+.mleg{display:flex;gap:14px;margin-top:10px;font-size:12px;color:var(--mut)}
+.mleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.recrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.list .recrow:first-child{border-top:0;padding-top:0}
+.recrow>div:first-child{min-width:0}
+.recbtn{display:flex;gap:6px;flex:none}
+.recbtn .chip{padding:7px 12px;font-size:13px}
+.vhead{display:flex;justify-content:space-between;padding:12px 0 2px;border-top:1px solid var(--line);font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.list .vhead:first-child{border-top:0;padding-top:0}
+.vhead + .tx{border-top:0}
+.tx.var{padding-left:12px}
+.bizr{padding:10px 0;border-top:1px solid var(--line)}
+.bizr:first-of-type{border-top:0;padding-top:0}
+.bizr .tc{margin-bottom:6px}
 .stockq{font-size:20px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;line-height:1.1}
 .stockq small{display:block;font-size:11px;font-weight:500;color:var(--mut)}
 .qty{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;margin:8px 0 14px}
 .qty button{border:1px solid var(--line);background:var(--card2);color:var(--tx);border-radius:14px;font-size:24px}
 .qty input{width:100%;min-width:0;box-sizing:border-box;text-align:center;font-size:22px;font-weight:700;margin:0}
 .qty button{height:52px}
+.hsearch{display:flex;gap:8px;margin-bottom:10px}
+.hsearch input{margin:0;flex:1;min-width:0}
+.hsel{margin:0;width:auto;max-width:42%;flex:none}
 .txrow{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
 .txrow .tx{border-top:0;flex:1;min-width:0}
 .list .txrow:first-child{border-top:0}
@@ -152,7 +181,7 @@ header{position:relative}
 .amt span{font-size:30px;color:var(--mut)}
 .amt input{flex:1;background:none;border:0;color:var(--tx);font-size:40px;font-weight:700;padding:6px 0;outline:0;min-width:0;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
 .f{display:block;font-size:12px;color:var(--mut);margin-bottom:12px}
-input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:12px;font:inherit;font-size:16px;min-height:48px;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+input.in,select.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:12px;font:inherit;font-size:16px;min-height:48px;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
 #catInput{margin:8px 0 10px}
 .two{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
 .two2{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:12px}
@@ -201,6 +230,9 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
 .install li{margin:4px 0}
 .install li strong{color:var(--tx)}
 .install.warn{border-color:#6b4a1f;background:#221b12}
+.undo{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:30;background:var(--tx);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.undo[hidden]{display:none}
+.undo button{background:var(--bg);color:var(--in);border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
 </style>
@@ -260,6 +292,7 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
         <div id="qtyWrap"><div class="lbl">How many?</div>
           <div class="qty"><button type="button" data-sq="-1">−</button><input class="in" id="sQty" inputmode="decimal" value="1"><button type="button" data-sq="1">+</button></div></div>
       </div>
+      <div id="bizWrap" hidden><div class="lbl">For a business? (optional)</div><div class="chips" id="bizChips"></div></div>
       <div class="lbl accq" id="accLbl">How did you receive it?</div>
       <div class="chips accchips" id="accChips"></div>
       <input class="in" id="accNew" maxlength="24" placeholder="Type the account name, e.g. Maya, BDO" hidden style="margin:-6px 0 14px">
@@ -273,6 +306,7 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
     </div>
     <div class="two"><label class="f">Date<input type="date" id="date"></label><label class="f">Time<input type="time" id="time"></label></div>
     <label class="f">Note (optional)<input id="note" maxlength="80" placeholder="e.g. lunch with friends"></label>
+    <label class="check" id="repeatWrap"><input type="checkbox" id="isRepeat"> Repeats every month (remind me)</label>
     <button class="btn primary" type="submit">Save</button>
     <button class="btn ghost danger" type="button" id="delTx" hidden>Delete this record</button>
   </form>
@@ -347,6 +381,7 @@ input.in,.f input{display:block;width:100%;margin-top:6px;background:var(--card2
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="undo" id="undoBar" hidden><span id="undoMsg"></span><button type="button" id="undoBtn">Undo</button></div>
 
 <script>
 const KEY = 'moneytracker.v1';
@@ -367,6 +402,7 @@ function load() {
   if (!Array.isArray(s.goals)) s.goals = [];
   if (!Array.isArray(s.transfers)) s.transfers = [];
   if (!Array.isArray(s.products)) s.products = [];
+  if (!Array.isArray(s.recurring)) s.recurring = [];
   // Accounts: where the money is. Older data had one starting amount; it becomes Cash.
   if ((!Array.isArray(s.accounts) || !s.accounts.length) && s.start == null && !s.tx.length && !s.debts.length) {
     // New user: start with Cash only; they tap the others they use during setup.
@@ -476,6 +512,21 @@ function byCat(arr, type) {
 function toast(msg, ms = 1600) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms);
+}
+// Undo: keep a copy of the data from just before a delete, for a few seconds.
+const SNAP_KEYS = ['tx', 'transfers', 'debts', 'goals', 'products', 'accounts', 'recurring', 'start', 'lastAcc'];
+const snap = () => JSON.stringify(Object.fromEntries(SNAP_KEYS.map(k => [k, S[k] ?? null])));
+function undoToast(msg, copy) {
+  $('#toast').classList.remove('show');
+  $('#undoMsg').textContent = msg; $('#undoBar').hidden = false;
+  clearTimeout(undoToast.h); undoToast.h = setTimeout(() => { $('#undoBar').hidden = true; }, 7000);
+  $('#undoBtn').onclick = () => {
+    clearTimeout(undoToast.h); $('#undoBar').hidden = true;
+    const d = JSON.parse(copy);
+    SNAP_KEYS.forEach(k => { if (d[k] !== null || k === 'start' || k === 'lastAcc') S[k] = d[k]; });
+    if (!Array.isArray(S.recurring)) S.recurring = [];
+    save(); render(); toast('Brought back');
+  };
 }
 function shake(el) { if (!el) return; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
 
@@ -594,12 +645,38 @@ function list(arr) {
     </button>`, 'tx', t.id)).join('') + '</div>';
 }
 
+// A Home card you can fold up (+) or open (−). Remembered on this phone.
+function fold(key, title, inner, cls = '') {
+  const c = S.folds && S.folds[key];
+  return `<section class="card ${cls}"><button type="button" class="foldh" data-fold="${key}" aria-expanded="${!c}"><h3>${title}</h3><span class="tray-ic">${c ? '+' : '−'}</span></button>${c ? '' : inner}</section>`;
+}
+const shiftMo = (m, d) => { const [y, mo] = m.split('-').map(Number), x = new Date(y, mo - 1 + d, 1); return x.getFullYear() + '-' + pad2(x.getMonth() + 1); };
+const moShort = m => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('en-PH', { month: 'short' }); };
+// The last 6 months side by side, and how this month compares with the one before.
+function compareCard() {
+  const data = [-5, -4, -3, -2, -1, 0].map(i => { const mm = shiftMo(month, i), t = txIn(mm); return { m: mm, in: sum(t, 'in'), out: sum(t, 'out') }; });
+  if (data.filter(d => d.in || d.out).length < 2) return '';
+  const max = Math.max(...data.map(d => Math.max(d.in, d.out)), 1), cur = data[5], prev = data[4];
+  const so = month === today().slice(0, 7) ? ' so far' : '';
+  const line = (what, a, b, upBad) => {
+    if (!b && !a) return '';
+    const d = a - b, pct = b ? Math.round(Math.abs(d) / b * 100) : null, bad = upBad ? d > EPS : d < -EPS;
+    if (Math.abs(d) < EPS) return `<p class="cmp">${what}${so}: same as ${moShort(prev.m)}</p>`;
+    return `<p class="cmp">${what}${so}: <b class="${bad ? 'neg' : 'pos'}">${fmt(Math.abs(d))} ${d > 0 ? 'more' : 'less'}</b> than ${moShort(prev.m)}${pct != null ? ` (${d > 0 ? '↑' : '↓'}${pct}%)` : ''}</p>`;
+  };
+  const inner = `${line('You spent', cur.out, prev.out, true)}${line('Money in', cur.in, prev.in, false)}
+    <div class="mchart">${data.map(d => `<div class="mcol ${d.m === month ? 'cur' : ''}">
+      <div class="mbars"><i class="bi" style="height:${(d.in / max * 100).toFixed(1)}%"></i><i class="bo" style="height:${(d.out / max * 100).toFixed(1)}%"></i></div>
+      <span>${moShort(d.m)}</span></div>`).join('')}</div>
+    <div class="mleg"><span><i class="bi"></i>Money in</span><span><i class="bo"></i>Spent</span></div>`;
+  return fold('cmp', 'Compared to other months', inner);
+}
 function bars(title, rows, total, type) {
-  return `<section class="card"><h3>${title}</h3>${rows.length ? rows.map(([c, v]) => `
+  return fold('bar_' + type, title, `${rows.length ? rows.map(([c, v]) => `
     <div class="bar">
       <div class="bt"><span>${esc(c)}</span><span>${fmt(v)}<small>${Math.round(v / total * 100)}%</small></span></div>
       <div class="track"><div class="fill ${type}" style="width:${(v / total * 100).toFixed(1)}%"></div></div>
-    </div>`).join('') : '<p class="empty">Nothing yet this month.</p>'}</section>`;
+    </div>`).join('') : '<p class="empty">Nothing yet this month.</p>'}`);
 }
 
 function homeHTML() {
@@ -642,13 +719,13 @@ function homeHTML() {
       <div><div class="tc">${isLent(d) ? 'Collect from' : 'Pay'} ${esc(d.lender)}</div><div class="tn ${n < 0 ? 'neg' : 'amber'}">${dueText(n)} · ${dshort(d.due)}</div></div>
       <div class="${isLent(d) ? 'pos' : 'neg'}">${fmt(owed(d))}</div></button>`;
   }).join('')}</div></section>` : '';
-  const budgets = S.budgets.length ? `<section class="card"><h3>Budgets for ${monthLabel(month)}</h3>${S.budgets.map(budgetRow).join('')}</section>` : '';
-  const goals = `<section class="card"><h3>Savings goals</h3>
+  const budgets = S.budgets.length ? fold('bud', `Budgets for ${monthLabel(month)}`, S.budgets.map(budgetRow).join('')) : '';
+  const goals = fold('goals', 'Savings goals', `
     ${S.goals.length ? '<div class="list">' + S.goals.map(goalRow).join('') + '</div>' : '<p class="empty">Saving up for something? Make a goal and watch it grow.</p>'}
-    <button class="btn ghost" id="newGoal">+ New savings goal</button></section>`;
+    <button class="btn ghost" id="newGoal">+ New savings goal</button>`);
   const lowStock = S.products.filter(isLow);
   const lowCard = lowStock.length ? `<section class="card remind"><h3>⚠️ Stocks running low</h3><div class="list">${lowStock.map(stockRow).join('')}</div></section>` : '';
-  return `${setup}${remind}${lowCard}
+  return `${setup}${remind}${recCard()}${lowCard}
   <section class="card hero">
     <div class="lbl">Current balance</div>
     <div class="big ${bal < -EPS ? 'neg' : ''}">${sfmt(bal)}</div>
@@ -660,12 +737,12 @@ function homeHTML() {
     </div>
   </section>
   ${accCard}
-  ${S.debts.length || S.goals.length ? `<section class="card"><h3>Balance sheet</h3>${balanceSheet()}</section>` : ''}
-
+  ${S.debts.length || S.goals.length ? fold('bs', 'Balance sheet', balanceSheet()) : ''}
+  ${compareCard()}
   ${budgets}${goals}
   ${bars('Where the money came from', byCat(m, 'in'), inn, 'in')}
   ${bars('Where the money went', byCat(m, 'out'), out, 'out')}
-  <section class="card"><h3>Recent</h3>${recent.length ? list(recent) : '<p class="empty">No records this month yet. Tap + to add one.</p>'}</section>`;
+  ${fold('recent', 'Recent', recent.length ? list(recent) : '<p class="empty">No records this month yet. Tap + to add one.</p>')}`;
 }
 
 function budgetRow(b) {
@@ -694,14 +771,34 @@ function trList(arr) {
     </button>`, 'tr', t.id)).join('') + '</div>';
 }
 
-function histHTML() {
-  let m = txIn(month).sort(cmp);
-  if (histFilter === 'in' || histFilter === 'out') m = m.filter(t => t.type === histFilter);
+let histQ = '', histAcc = 'all';
+// Does a record match the search words? (category, note, account, amount)
+function matchQ(t, q) {
+  const hay = [t.cat, t.note, t.from ? accName(t.from) + ' ' + accName(t.to) + ' transfer' : accName(t.acc), String(t.amount), fmt(t.amount)].join(' ').toLowerCase();
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+function histBody() {
+  const q = histQ.trim().toLowerCase();
+  // Searching looks through every month; otherwise only the month shown.
+  let m = (q ? S.tx.slice() : txIn(month)).sort(cmp);
+  let trs = q ? S.transfers.slice() : S.transfers.filter(t => t.date.startsWith(month));
+  if (histFilter === 'in' || histFilter === 'out') { m = m.filter(t => t.type === histFilter); trs = []; }
   if (histFilter === 'tr') m = [];
-  const trs = (histFilter === 'all' || histFilter === 'tr') ? S.transfers.filter(t => t.date.startsWith(month)).sort(cmp) : [];
+  if (histAcc !== 'all') { m = m.filter(t => t.acc === histAcc); trs = trs.filter(t => t.from === histAcc || t.to === histAcc); }
+  if (q) { m = m.filter(t => matchQ(t, q)); trs = trs.filter(t => matchQ(t, q)); }
+  trs.sort(cmp);
   const groups = {}, tgroups = {};
   m.forEach(t => (groups[t.date] = groups[t.date] || []).push(t));
   trs.forEach(t => { (tgroups[t.date] = tgroups[t.date] || []).push(t); groups[t.date] = groups[t.date] || []; });
+  const summary = q || histAcc !== 'all' ? `<p class="muted" style="margin:0 4px 10px;font-size:13px">${m.length + trs.length} record${m.length + trs.length === 1 ? '' : 's'}${q ? ' in all months' : ''} · In <b class="pos">${fmt(sum(m, 'in'))}</b> · Out <b class="neg">${fmt(sum(m, 'out'))}</b></p>` : '';
+  return summary + (Object.keys(groups).length
+    ? Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ts]) => {
+        const n = sum(ts, 'in') - sum(ts, 'out');
+        return `<section class="card"><h4><span>${q ? dlong(d) + ', ' + d.slice(0, 4) : dlong(d)}</span>${ts.length + (tgroups[d] || []).length > 1 && ts.length ? `<span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}</span>` : ''}</h4>${ts.length ? list(ts) : ''}${tgroups[d] ? trList(tgroups[d]) : ''}</section>`;
+      }).join('')
+    : `<section class="card"><p class="empty">${q ? `Nothing matches "${esc(histQ.trim())}".` : 'No records for this month.'}</p></section>`);
+}
+function histHTML() {
   const chips = [['all', 'All'], ['in', 'Income'], ['out', 'Expenses'], ['tr', 'Transfers']]
     .map(([k, l]) => `<button class="chip ${histFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
   const mode = `<div class="mode">
@@ -709,13 +806,12 @@ function histHTML() {
     <button class="${histMode === 'cal' ? 'on' : ''}" data-hmode="cal">Calendar</button>
   </div>`;
   if (histMode === 'cal') return mode + calendarHTML();
-  const body = Object.keys(groups).length
-    ? Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ts]) => {
-        const n = sum(ts, 'in') - sum(ts, 'out');
-        return `<section class="card"><h4><span>${dlong(d)}</span>${ts.length + (tgroups[d] || []).length > 1 && ts.length ? `<span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}</span>` : ''}</h4>${ts.length ? list(ts) : ''}${tgroups[d] ? trList(tgroups[d]) : ''}</section>`;
-      }).join('')
-    : '<section class="card"><p class="empty">No records for this month.</p></section>';
-  return `${mode}<div class="chips">${chips}</div>${body}`;
+  if (histAcc !== 'all' && !S.accounts.some(a => a.id === histAcc)) histAcc = 'all';
+  const accSel = S.accounts.length > 1 ? `<select class="in hsel" id="histAccSel" aria-label="Account">
+    <option value="all">All accounts</option>${S.accounts.map(a => `<option value="${a.id}" ${a.id === histAcc ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>` : '';
+  return `${mode}
+  <div class="hsearch"><input class="in" type="search" id="histSearch" placeholder="Search, e.g. food, gcash, 250" value="${esc(histQ)}" autocomplete="off">${accSel}</div>
+  <div class="chips">${chips}</div><div id="histBody">${histBody()}</div>`;
 }
 
 // ---------- calendar ----------
@@ -836,6 +932,10 @@ function setHTML() {
   </section>`
     + catBlock('in', 'Income sources', 'New source…')
     + catBlock('out', 'Expense categories', 'New category…') + `
+  <section class="card"><h3>Repeats every month</h3>
+    <p class="muted">Rent, load, bills, salary… Tick <b>Repeats every month</b> when you add a record, and it shows up on Home each month so you can mark it paid with one tap.</p>
+    ${S.recurring.length ? '<div class="tags">' + S.recurring.map(r => `<span class="tag">${esc(r.cat)}: ${r.type === 'in' ? '+' : '−'}${fmt(r.amount)} · day ${r.day}<button data-recdel="${r.id}" aria-label="Stop repeating">×</button></span>`).join('') + '</div>' : ''}
+  </section>
   <section class="card"><h3>Monthly budgets <span style="color:var(--mut);font-weight:400">(optional)</span></h3>
     <p class="muted">Set a spending limit for a category. You'll see how much is left each month and get a warning when you're close or over. Skip this if you don't need it.</p>
     ${S.budgets.length ? '<div class="tags">' + S.budgets.map((b, i) => `<span class="tag">${esc(b.cat)}: ${fmt(b.limit)}<button data-delbudget="${i}" aria-label="Remove">×</button></span>`).join('') + '</div>' : ''}
@@ -899,6 +999,8 @@ function openSheet(t, onDay, type) {
   // Linked stock sale: undefined = not chosen yet, null = "Not from my stocks", else a product id.
   const lm = t && t.prod && S.products.find(x => x.id === t.prod)?.moves.find(m => m.id === t.move);
   sProd = lm ? t.prod : undefined; $('#sQty').value = lm ? lm.qty : 1; autoAmt = lm ? t.amount : null;
+  sBiz = t && t.biz ? t.biz : null;
+  sRec = null; $('#isRepeat').checked = false;
   $('#delTx').hidden = !t;
   $('#delTx').textContent = isTr ? 'Delete this transfer' : 'Delete this record';
   drawSheet();
@@ -923,6 +1025,7 @@ function drawSheet() {
     + `<button type="button" class="chip ${sAcc === NEW_ACC ? 'on' : ''}" data-acc="${NEW_ACC}">+ Other</button>`;
   $('#accNew').hidden = sAcc !== NEW_ACC;
   $('#loanWrap').hidden = !!editing;
+  $('#repeatWrap').hidden = !!editing || sLoan || !!sRec;
   $('#loanLbl').textContent = sType === 'in' ? 'This is borrowed money (a loan)' : 'This is a payment for a debt';
   if (sLoan) {
     $('#catLbl').textContent = sType === 'in' ? 'Who did you borrow from?' : 'Which debt are you paying?';
@@ -950,6 +1053,15 @@ function drawChips() {
     || '<p class="empty">You have no unpaid debts.</p>';
   $('#catChips').innerHTML = html;
   drawProdPick();
+  drawBiz();
+}
+let sBiz = null;
+function drawBiz() {
+  const gs = sType === 'out' && !sLoan ? prodGroups() : [];
+  $('#bizWrap').hidden = !gs.length;
+  if (!gs.length) return;
+  const auto = !sBiz && bizOf({ cat: $('#catInput').value });
+  $('#bizChips').innerHTML = gs.map(g => `<button type="button" class="chip ${(sBiz || auto || '').toLowerCase() === g.toLowerCase() ? 'on' : ''}" data-biz="${esc(g)}">${esc(g)}</button>`).join('');
 }
 // ----- income ↔ stocks: an income from a product group (e.g. "Vape") takes the sold items out of stock -----
 let sProd, autoAmt = null;
@@ -1006,6 +1118,8 @@ $('#txForm').addEventListener('click', e => {
   if (fr) { if (fr.dataset.from === sTo) sTo = sFrom; sFrom = fr.dataset.from; drawSheet(); return; }
   const to = e.target.closest('[data-to]');
   if (to) { if (to.dataset.to === sFrom) sFrom = sTo; sTo = to.dataset.to; drawSheet(); return; }
+  const bz = e.target.closest('[data-biz]');
+  if (bz) { sBiz = sBiz && sBiz.toLowerCase() === bz.dataset.biz.toLowerCase() ? null : bz.dataset.biz; drawBiz(); return; }
   const sp = e.target.closest('[data-sprod]');
   if (sp) { sProd = sp.dataset.sprod || null; fillSaleAmt(); drawProdPick(); return; }
   const sq = e.target.closest('[data-sq]');
@@ -1067,6 +1181,13 @@ $('#txForm').addEventListener('submit', e => {
     if (tr) tr.fee = a;
   } else { rec = { id: uid(), type: sType, amount: a, cat, date: d, time, note, acc: sAcc, ts: Date.now() }; S.tx.push(rec); }
   syncStockLink(rec, link, a, d, time);
+  if (sType === 'out' && sBiz) rec.biz = sBiz; else delete rec.biz;
+  // Paying a monthly item marks it done for that month; ticking "Repeats" makes a new one.
+  const rr = sRec && S.recurring.find(x => x.id === sRec);
+  if (rr && !editing) rr.done = { ...rr.done, [d.slice(0, 7)]: rec.id };
+  else if (!editing && !sLoan && $('#isRepeat').checked) {
+    S.recurring.push({ id: uid(), type: sType, amount: a, cat, acc: sAcc, day: +d.slice(8, 10), note, biz: rec.biz || null, from: d.slice(0, 7), done: { [d.slice(0, 7)]: rec.id }, skip: {} });
+  }
   S.lastAcc = sAcc;
   save(); closeSheet();
   month = d.slice(0, 7); render();
@@ -1089,19 +1210,20 @@ function ask(title, msg, yes = 'Delete') {
 // Deletes an income/expense record or a transfer (after asking). Returns true if deleted.
 async function deleteRecord(r) {
   if (!r) return false;
+  const copy = snap();
   if (r.from) {
-    if (!await ask('Delete this transfer?', `${accName(r.from)} → ${accName(r.to)}, ${fmt(r.amount)} on ${dshort(r.date)}.` + (r.fee ? ' Its fee record is deleted too.' : '') + ' This can\'t be undone.')) return false;
+    if (!await ask('Delete this transfer?', `${accName(r.from)} → ${accName(r.to)}, ${fmt(r.amount)} on ${dshort(r.date)}.` + (r.fee ? ' Its fee record is deleted too.' : ''))) return false;
     S.transfers = S.transfers.filter(t => t !== r);
     S.tx = S.tx.filter(t => t.trId !== r.id);
   } else {
-    if (!await ask(`Delete this ${r.type === 'in' ? 'income' : 'expense'}?`, `${r.cat}, ${fmt(r.amount)} on ${dshort(r.date)}.` + (r.move ? ' The stock count goes back too.' : '') + ' This can\'t be undone.')) return false;
+    if (!await ask(`Delete this ${r.type === 'in' ? 'income' : 'expense'}?`, `${r.cat}, ${fmt(r.amount)} on ${dshort(r.date)}.` + (r.move ? ' The stock count goes back too.' : ''))) return false;
     S.tx = S.tx.filter(t => t !== r);
     const pp = r.prod && S.products.find(x => x.id === r.prod);
     if (pp) pp.moves = pp.moves.filter(m => m.id !== r.move);
     const tr = r.trId && S.transfers.find(x => x.id === r.trId);
     if (tr) tr.fee = 0;
   }
-  save(); render(); toast('Deleted');
+  save(); render(); undoToast('Deleted', copy);
   return true;
 }
 $('#delTx').addEventListener('click', async () => { const r = editing; if (await deleteRecord(r)) closeSheet(); });
@@ -1423,19 +1545,64 @@ function salesIn(m, prods = S.products) {
   return { qty, money, profit, costKnown };
 }
 
-function stockRow(p) {
+// Which business a record belongs to: tagged on the record, or its category names a product group ("Vape", "Vape stock").
+function bizOf(t) {
+  if (t.biz) return prodGroups().find(g => g.toLowerCase() === t.biz.toLowerCase()) || null;
+  const c = (t.cat || '').toLowerCase();
+  return prodGroups().find(g => { const k = g.toLowerCase(); return c === k || c.startsWith(k + ' '); }) || null;
+}
+// Per business this month: sales (from stock, paid or on credit) + other income − money spent on it.
+function bizReport(m) {
+  const rows = prodGroups().map(g => ({ g, sales: 0, credit: 0, other: 0, costs: 0 })), R = g => rows.find(r => r.g === g);
+  S.products.forEach(p => p.group && R(p.group) && p.moves.forEach(x => {
+    if (x.kind !== 'out' || !x.date.startsWith(m)) return;
+    const v = x.qty * (x.each || 0); R(p.group).sales += v; if (x.debtId) R(p.group).credit += v;
+  }));
+  S.tx.forEach(t => {
+    if (!t.date.startsWith(m)) return;
+    const g = bizOf(t), r = g && R(g);
+    if (!r) return;
+    if (t.type === 'in' && !t.move) r.other += t.amount;
+    if (t.type === 'out') r.costs += t.amount;
+  });
+  return rows.map(r => ({ ...r, income: r.sales + r.other, net: r.sales + r.other - r.costs }));
+}
+function bestSellers(m) {
+  return S.products.map(p => ({ p, ...salesIn(m, [p]) })).filter(x => x.qty > 0).sort((a, b) => b.qty - a.qty || b.money - a.money).slice(0, 5);
+}
+function stockRow(p, label) {
   const n = stockOf(p), cls = n <= 0 ? 'neg' : isLow(p) ? 'amber' : '';
   const info = [p.price ? fmt(p.price) + ' each' : '', p.cost ? 'cost ' + fmt(p.cost) : ''].filter(Boolean).join(' · ');
   return `<button class="tx" data-prod="${p.id}">
-    <div><div class="tc">${esc(p.name)}</div><div class="tn">${info || 'Tap to sell or restock'}</div></div>
+    <div><div class="tc">${esc(label || p.name)}</div><div class="tn">${info || 'Tap to sell or restock'}</div></div>
     <div class="stockq ${cls}">${qtyFmt(n)}<small>${n <= 0 ? 'out' : 'left'}</small></div></button>`;
 }
 
+// Flavors/sizes of one product are listed together under its name, with the total.
+function groupRows(ps) {
+  const by = new Map();
+  ps.sort((a, b) => a.name.localeCompare(b.name)).forEach(p => { const k = p.base ? 'b:' + p.base.toLowerCase() : 'p:' + p.id; if (!by.has(k)) by.set(k, []); by.get(k).push(p); });
+  return [...by.values()].map(list => !list[0].base ? stockRow(list[0])
+    : `<div class="vhead"><span>${esc(list[0].base)}</span><span>${qtyFmt(list.reduce((a, p) => a + Math.max(0, stockOf(p)), 0))} in all</span></div>`
+      + list.map(p => stockRow(p, p.variant).replace('class="tx"', 'class="tx var"')).join('')).join('');
+}
 function stocksHTML() {
   const s = salesIn(month);
   const value = S.products.reduce((a, p) => a + Math.max(0, stockOf(p)) * (p.cost || 0), 0);
   const groups = [...prodGroups(), ''].filter(g => S.products.some(p => (p.group || '') === g));
   const low = S.products.filter(isLow);
+  const rep = bizReport(month).filter(r => r.income || r.costs), best = bestSellers(month);
+  const bizCards = (rep.length ? `<section class="card"><h3>Each business in ${monthLabel(month)}</h3>${rep.map(r => `
+    <div class="bizr"><div class="tc">${esc(r.g)}</div>
+      <div class="row3">
+        <div><div class="lbl">Money in</div><div class="pos">${fmt(r.income)}</div></div>
+        <div><div class="lbl">Spent</div><div class="neg">${fmt(r.costs)}</div></div>
+        <div><div class="lbl">Left</div><div class="${r.net < -EPS ? 'neg' : 'pos'}">${sfmt(r.net)}</div></div>
+      </div>${r.credit > EPS ? `<div class="tn" style="margin-top:6px">${fmt(r.credit)} of it is still owed to you</div>` : ''}</div>`).join('')}
+    <p class="muted" style="font-size:12px;margin:10px 0 0">Spent = restocks and expenses for that business. Tag an expense to a business when you add it.</p></section>` : '')
+    + (best.length ? `<section class="card"><h3>Best sellers in ${monthLabel(month)}</h3><div class="list">${best.map((x, i) => `
+    <button class="tx" data-prod="${x.p.id}"><div><div class="tc">${i + 1}. ${esc(x.p.name)}</div><div class="tn">${qtyFmt(stockOf(x.p))} left</div></div>
+      <div style="text-align:right"><div>${qtyFmt(x.qty)} sold</div><div class="tn">${fmt(x.money)}</div></div></button>`).join('')}</div></section>` : '');
   return `
   <section class="card hero">
     <div class="lbl">Sales in ${monthLabel(month)}</div>
@@ -1447,10 +1614,11 @@ function stocksHTML() {
     </div>
     ${s.costKnown ? '' : '<p class="muted" style="font-size:12px;margin:10px 0 0">*Only counts products with a cost. Add the cost to see the full profit.</p>'}
   </section>
+  ${bizCards}
   ${low.length ? `<section class="card remind"><h3>⚠️ Running low</h3><div class="list">${low.map(stockRow).join('')}</div></section>` : ''}
   <button class="btn primary" id="newProd" style="margin-bottom:4px">+ Add product</button>
   ${S.products.length ? groups.map(g => `<h3 class="sec">${g ? esc(g) : 'Other products'}</h3>
-    <section class="card"><div class="list">${S.products.filter(p => (p.group || '') === g).sort((a, b) => a.name.localeCompare(b.name)).map(stockRow).join('')}</div></section>`).join('')
+    <section class="card"><div class="list">${groupRows(S.products.filter(p => (p.group || '') === g))}</div></section>`).join('')
     : `<section class="card"><p class="empty">No products yet.<br>Add what you sell (e.g. your Vape and WZGD items) with how many you have. When you sell or restock, the count updates and the money is recorded for you.</p></section>`}`;
 }
 
@@ -1462,22 +1630,34 @@ const pGroupChips = sel => {
   return names.map(n => `<button type="button" class="chip ${sel && n.toLowerCase() === sel.toLowerCase() ? 'on' : ''}" data-pgroup="${esc(n)}">${esc(n)}</button>`).join('');
 };
 
-function openProdForm(p) {
+function openProdForm(p, preset) {
   pMode = p ? 'edit' : 'new'; pCur = p || null;
+  const pr = preset || {};
   $('#pbody').innerHTML = `<form autocomplete="off"><div class="grab"></div>
     <h3 style="font-size:18px">${p ? 'Edit product' : 'Add a product'}</h3>
-    <label class="f">Product name<input id="pName" maxlength="50" placeholder="e.g. Mango Ice 5000 puffs" value="${p ? esc(p.name) : ''}"></label>
-    <label class="f">Which business or group?<input id="pGroup" maxlength="30" placeholder="e.g. Vape, WZGD" value="${p ? esc(p.group || '') : ''}"></label>
-    <div class="chips" id="pGroupChips">${pGroupChips(p && p.group)}</div>
-    ${p ? '' : '<label class="f">How many do you have now?<input id="pStart" inputmode="decimal" placeholder="0"></label>'}
-    <div class="two"><label class="f">Cost each (optional)<input id="pCost" inputmode="decimal" placeholder="₱ you pay" value="${p && p.cost ? p.cost : ''}"></label>
-      <label class="f">Selling price (optional)<input id="pPrice" inputmode="decimal" placeholder="₱ you sell at" value="${p && p.price ? p.price : ''}"></label></div>
-    <label class="f">Warn me when this many are left (optional)<input id="pLow" inputmode="decimal" placeholder="e.g. 3" value="${p && p.low != null ? p.low : ''}"></label>
+    <label class="f">Product name<input id="pName" maxlength="50" placeholder="e.g. Vape Pods" value="${p ? esc(p.name) : esc(pr.base || '')}"></label>
+    <label class="f">Which business or group?<input id="pGroup" maxlength="30" placeholder="e.g. Vape, WZGD" value="${esc((p ? p.group : pr.group) || '')}"></label>
+    <div class="chips" id="pGroupChips">${pGroupChips(p ? p.group : pr.group)}</div>
+    ${p ? '' : `<label class="f">Flavors or sizes (optional)<input id="pVars" maxlength="200" placeholder="e.g. Mango, Grape, Mint"></label>
+    <p class="muted" style="font-size:12px;margin:-6px 0 10px">Separate them with commas. Each one gets its own count.</p>
+    <div id="pStartWrap"><label class="f">How many do you have now?<input id="pStart" inputmode="decimal" placeholder="0"></label></div>
+    <div id="pVarQty"></div>`}
+    <div class="two"><label class="f">Cost each (optional)<input id="pCost" inputmode="decimal" placeholder="₱ you pay" value="${(p ? p.cost : pr.cost) || ''}"></label>
+      <label class="f">Selling price (optional)<input id="pPrice" inputmode="decimal" placeholder="₱ you sell at" value="${(p ? p.price : pr.price) || ''}"></label></div>
+    <label class="f">Warn me when this many are left (optional)<input id="pLow" inputmode="decimal" placeholder="e.g. 3" value="${(p ? p.low : pr.low) ?? ''}"></label>
     <button class="btn primary" type="submit">${p ? 'Save' : 'Add product'}</button>
     ${p ? '<button class="btn ghost" type="button" id="pBack">Back</button>' : ''}
   </form>`;
   $('#psheet').dataset.type = 'in'; $('#psheet').hidden = false;
-  if (!p) setTimeout(() => $('#pName')?.focus(), 60);
+  if (!p) setTimeout(() => (pr.base ? $('#pVars') : $('#pName'))?.focus(), 60);
+}
+const varList = () => { const seen = new Set(); return ($('#pVars')?.value || '').split(',').map(v => capFirst(clean(v))).filter(v => v && !seen.has(v.toLowerCase()) && seen.add(v.toLowerCase())); };
+function drawVarQty() {
+  const vs = varList(), old = {};
+  document.querySelectorAll('[data-vq]').forEach(i => { old[i.dataset.vq.toLowerCase()] = i.value; });
+  $('#pStartWrap').hidden = vs.length > 0;
+  $('#pVarQty').innerHTML = vs.length ? `<div class="lbl" style="margin-bottom:6px">How many of each do you have now?</div>` + vs.map(v => `
+    <label class="accedit" style="grid-template-columns:1fr 1fr"><span>${esc(v)}</span><input class="in" data-vq="${esc(v)}" inputmode="decimal" placeholder="0" value="${esc(old[v.toLowerCase()] || '')}"></label>`).join('') : '';
 }
 
 function openProd(p) {
@@ -1496,10 +1676,11 @@ function openProd(p) {
     ${ms.length ? `<h4 style="margin-top:18px">History</h4>
     <div class="list">${ms.map(m => `
       <button class="tx" data-pmove="${m.id}">
-        <div><div class="tc">${moveLbl(m)}</div><div class="tn">${dshort(m.date)}, ${fmtTime(tTime(m))}${m.each ? ' · ' + fmt(m.each) + ' each' : ''}${m.note ? ' · ' + esc(m.note) : ''}</div></div>
+        <div><div class="tc">${moveLbl(m)}${m.debtId ? ` <small class="amber">· on credit${(() => { const d = S.debts.find(x => x.id === m.debtId); return d ? ' to ' + esc(d.lender) : ''; })()}</small>` : ''}</div><div class="tn">${dshort(m.date)}, ${fmtTime(tTime(m))}${m.each ? ' · ' + fmt(m.each) + ' each' : ''}${m.note ? ' · ' + esc(m.note) : ''}</div></div>
         <div class="${m.kind === 'out' ? 'pos' : ''}">${m.kind === 'out' || m.kind === 'in' ? fmt(m.qty * (m.each || 0)) : ''}</div>
       </button>`).join('')}</div>
     <p class="muted" style="font-size:12px;margin-top:8px">Tap an entry to delete it. Its income or expense record is deleted too.</p>` : ''}
+    <button class="btn ghost" id="pAddVar">+ Add another ${p.base ? 'flavor or size of ' + esc(p.base) : 'flavor or size'}</button>
     <button class="btn ghost" id="pEdit">Edit product</button>
     <button class="btn ghost danger" id="pDel">Delete product</button>`;
   $('#psheet').dataset.type = 'in'; $('#psheet').hidden = false;
@@ -1507,7 +1688,7 @@ function openProd(p) {
 
 // kind: 'out' (sell) | 'in' (restock) | 'adj' (fix the count)
 function openProdMove(kind, p) {
-  pMode = kind; pCur = p; pAcc = null;
+  pMode = kind; pCur = p; pAcc = null; pPay = 'now';
   const n = stockOf(p), sell = kind === 'out';
   if (kind === 'adj') {
     $('#pbody').innerHTML = `<form autocomplete="off"><div class="grab"></div>
@@ -1529,7 +1710,11 @@ function openProdMove(kind, p) {
       <div class="duebox" id="pTotal" style="margin:0 0 12px"></div>
       <div class="two"><label class="f">Date<input type="date" id="pDate" value="${month === today().slice(0, 7) ? today() : month + '-01'}"></label><label class="f">Time<input type="time" id="pTime" value="${nowTime()}"></label></div>
       <label class="f">Note (optional)<input id="pNote" maxlength="80" placeholder="${sell ? 'e.g. sold to Jake' : 'e.g. from supplier'}"></label>
-      <label class="check"><input type="checkbox" id="pMoney" checked> ${sell ? 'Record the money as income' : 'Record the payment as an expense'}</label>
+      ${sell ? `<div class="lbl accq">Did they pay?</div>
+      <div class="chips" id="pPayChips">${payChips('now')}</div>
+      <div id="pWhoWrap" hidden><label class="f">Who owes you for this?<input id="pWho" maxlength="40" placeholder="Their name"></label>
+        <div class="chips">${lentList().map(d => `<button type="button" class="chip" data-pwho="${esc(d.lender)}">${esc(d.lender)}</button>`).join('')}</div></div>`
+      : `<label class="check"><input type="checkbox" id="pMoney" checked> Record the payment as an expense</label>`}
       <div id="pAccWrap"><div class="lbl accq">${sell ? 'How did you receive it?' : 'How did you pay for it?'}</div><div class="chips accchips" id="pAccChips">${accChips(null, 'data-pacc')}</div></div>
       <button class="btn primary" type="submit">${sell ? 'Save sale' : 'Save restock'}</button>
       <button class="btn ghost" type="button" id="pBack">Back</button>
@@ -1539,12 +1724,25 @@ function openProdMove(kind, p) {
   $('#psheet').dataset.type = sell ? 'in' : kind === 'in' ? 'out' : 'in';
   $('#psheet').hidden = false;
 }
+let pPay = 'now';
+const payChips = sel => [['now', 'Paid now'], ['later', 'Not yet (on credit)'], ['none', "Don't record money"]]
+  .map(([k, l]) => `<button type="button" class="chip ${k === sel ? 'on' : ''}" data-ppay="${k}">${l}</button>`).join('');
+// A sale on credit adds what the buyer owes to Debts → Owed to me. Removing the sale removes that too.
+function unlinkCredit(m) {
+  const d = m.debtId && S.debts.find(x => x.id === m.debtId);
+  if (!d) return;
+  d.entries = d.entries.filter(e => e.id !== m.entryId);
+  if (!d.entries.length) S.debts = S.debts.filter(x => x !== d);
+}
 function drawProdTotal() {
   const q = parseAmt($('#pQty')?.value), e = parseAmt($('#pEach')?.value);
   if ($('#pTotal')) $('#pTotal').innerHTML = q > 0 && e > 0 ? `Total: <b>${fmt(q * e)}</b>` : `<span class="muted">Total: enter how many and the ${pMode === 'out' ? 'price' : 'cost'}</span>`;
 }
 
-$('#pbody').addEventListener('input', e => { if (e.target.id === 'pQty' || e.target.id === 'pEach') drawProdTotal(); });
+$('#pbody').addEventListener('input', e => {
+  if (e.target.id === 'pQty' || e.target.id === 'pEach') drawProdTotal();
+  if (e.target.id === 'pVars') drawVarQty();
+});
 $('#pbody').addEventListener('change', e => { if (e.target.id === 'pMoney') $('#pAccWrap').hidden = !e.target.checked; });
 $('#pbody').addEventListener('click', e => {
   const id = e.target.closest('button')?.id;
@@ -1552,6 +1750,7 @@ $('#pbody').addEventListener('click', e => {
   if (id === 'pRestock') return openProdMove('in', pCur);
   if (id === 'pAdjust') return openProdMove('adj', pCur);
   if (id === 'pEdit') return openProdForm(pCur);
+  if (id === 'pAddVar') return openProdForm(null, { base: pCur.base || pCur.name, group: pCur.group, cost: pCur.cost, price: pCur.price, low: pCur.low });
   if (id === 'pBack') return openProd(pCur);
   const q = e.target.closest('[data-q]');
   if (q) { const v = Math.max(1, (parseAmt($('#pQty').value) || 0) + +q.dataset.q); $('#pQty').value = v; drawProdTotal(); return; }
@@ -1559,21 +1758,37 @@ $('#pbody').addEventListener('click', e => {
   if (g) { $('#pGroup').value = g.dataset.pgroup; $('#pGroupChips').innerHTML = pGroupChips(g.dataset.pgroup); return; }
   const a = e.target.closest('[data-pacc]');
   if (a) { pAcc = a.dataset.pacc; $('#pAccChips').innerHTML = accChips(pAcc, 'data-pacc'); return; }
+  const pp = e.target.closest('[data-ppay]');
+  if (pp) {
+    pPay = pp.dataset.ppay; $('#pPayChips').innerHTML = payChips(pPay);
+    $('#pAccWrap').hidden = pPay !== 'now'; $('#pWhoWrap').hidden = pPay !== 'later';
+    if (pPay === 'later') $('#pWho').focus();
+    return;
+  }
+  const pwho = e.target.closest('[data-pwho]');
+  if (pwho) { $('#pWho').value = pwho.dataset.pwho; return; }
   if (id === 'pDel') {
-    if (confirm(`Delete ${pCur.name}? Its sales and restock income/expense records stay in your history.`)) {
-      S.products = S.products.filter(x => x !== pCur);
-      S.tx.forEach(t => { if (t.prod === pCur.id) { delete t.prod; delete t.move; } });
-      save(); closeProd(); render(); toast('Product deleted');
-    }
+    const p = pCur;
+    ask(`Delete ${p.name}?`, 'Its sales and restock income/expense records stay in your history.').then(ok => {
+      if (!ok) return;
+      const copy = snap();
+      S.products = S.products.filter(x => x !== p);
+      S.tx.forEach(t => { if (t.prod === p.id) { delete t.prod; delete t.move; } });
+      save(); closeProd(); render(); undoToast(`${p.name} deleted`, copy);
+    });
     return;
   }
   const mv = e.target.closest('[data-pmove]');
   if (mv) {
-    const m = pCur.moves.find(x => x.id === mv.dataset.pmove);
-    if (!confirm(`Delete "${moveLbl(m)}"?${m.txId ? ' Its ' + (m.kind === 'out' ? 'income' : 'expense') + ' record is deleted too.' : ''}`)) return;
-    pCur.moves = pCur.moves.filter(x => x !== m);
-    if (m.txId) S.tx = S.tx.filter(t => t.id !== m.txId);
-    save(); openProd(pCur); render(); toast('Deleted');
+    const p = pCur, m = p.moves.find(x => x.id === mv.dataset.pmove);
+    ask(`Delete "${moveLbl(m)}"?`, (m.txId ? 'Its ' + (m.kind === 'out' ? 'income' : 'expense') + ' record is deleted too. ' : '') + (m.debtId ? 'What the buyer owes for it is removed from Debts too.' : '')).then(ok => {
+      if (!ok) return;
+      const copy = snap();
+      p.moves = p.moves.filter(x => x !== m);
+      if (m.txId) S.tx = S.tx.filter(t => t.id !== m.txId);
+      unlinkCredit(m);
+      save(); openProd(p); render(); undoToast('Deleted', copy);
+    });
   }
 });
 $('#pbody').addEventListener('submit', e => {
@@ -1588,11 +1803,30 @@ $('#pbody').addEventListener('submit', e => {
     // Use the income source's spelling when the group matches one ("vape" → "Vape").
     const grp = [...prodGroups(), ...S.cats.in].find(c => c.toLowerCase() === group.toLowerCase()) || group;
     let p = pCur;
+    const vs = pMode === 'new' ? varList() : [];
+    if (vs.length) {
+      // One product per flavor/size, kept together under the name.
+      const qs = vs.map(v => num(`[data-vq="${CSS.escape(v)}"]`));
+      if (qs.some(v => Number.isNaN(v))) { toast('Check the numbers'); return; }
+      const dup = vs.find(v => S.products.some(x => x.name.toLowerCase() === `${name} · ${v}`.toLowerCase()));
+      if (dup) { shake($('#pVars')); toast(`You already have ${name} · ${dup}`); return; }
+      vs.forEach((v, i) => {
+        const np = { id: uid(), name: `${name} · ${v}`, base: name, variant: v, group: grp, cost, price, low, moves: [] };
+        if (qs[i]) np.moves.push({ id: uid(), kind: 'adj', qty: qs[i], date: today(), time: nowTime(), note: 'Starting stock', ts: Date.now() });
+        S.products.push(np);
+        p = p || np;
+      });
+      save(); closeProd(); render(); toast(`Added ${vs.length} ${vs.length === 1 ? 'kind' : 'kinds'} of ${name}`);
+      return;
+    }
     if (pMode === 'new') {
       p = { id: uid(), name, group: grp, cost, price, low, moves: [] };
       if (start) p.moves.push({ id: uid(), kind: 'adj', qty: start, date: today(), time: nowTime(), note: 'Starting stock', ts: Date.now() });
       S.products.push(p);
-    } else Object.assign(p, { name, group: grp, cost, price, low });
+    } else {
+      Object.assign(p, { name, group: grp, cost, price, low });
+      if (p.base && !name.startsWith(p.base + ' · ')) { delete p.base; delete p.variant; }
+    }
     save(); openProd(p); render(); toast(pMode === 'new' ? `Added ${name}` : 'Saved');
     return;
   }
@@ -1605,11 +1839,14 @@ $('#pbody').addEventListener('submit', e => {
     save(); openProd(p); render(); toast(`Count is now ${qtyFmt(c)}`);
     return;
   }
-  const sell = pMode === 'out', qty = num('#pQty', true), each = num('#pEach', true), money = $('#pMoney').checked;
+  const sell = pMode === 'out', qty = num('#pQty', true), each = num('#pEach', true), money = sell ? pPay === 'now' : $('#pMoney').checked;
+  const credit = sell && pPay === 'later', who = credit ? clean($('#pWho').value) : '';
   if (!(qty > 0)) { shake($('#pQty')); $('#pQty').focus(); toast('How many?'); return; }
   if (Number.isNaN(each)) { shake($('#pEach')); toast('Check the price'); return; }
   if (money && !(each > 0)) { shake($('#pEach')); $('#pEach').focus(); toast(sell ? 'Type the price each, or untick "Record the money"' : 'Type the cost each, or untick "Record the payment"'); return; }
   if (money && !pAcc) { shake($('#pAccChips')); toast(sell ? 'Pick how you received it' : 'Pick how you paid for it'); return; }
+  if (credit && !(each > 0)) { shake($('#pEach')); $('#pEach').focus(); toast('Type the price each'); return; }
+  if (credit && !who) { shake($('#pWho')); $('#pWho').focus(); toast('Type who owes you'); return; }
   if (sell && qty > n + EPS && !confirm(`You only have ${qtyFmt(n)} in stock. Save this sale anyway?`)) return;
   const m = { id: uid(), kind: sell ? 'out' : 'in', qty, each: each || 0, date, time, note, ts: Date.now() };
   if (sell && p.cost != null) m.cost = p.cost;
@@ -1619,11 +1856,17 @@ $('#pbody').addEventListener('submit', e => {
       note: `${qtyFmt(qty)} × ${p.name}${note ? ' · ' + note : ''}`, acc: pAcc, date, time, prod: p.id, move: m.id, ts: Date.now() };
     S.tx.push(t); m.txId = t.id; S.lastAcc = pAcc;
   }
+  if (credit) {
+    let d = lentList().find(x => x.lender.toLowerCase() === who.toLowerCase());
+    if (!d) { d = { id: uid(), lender: who, entries: [], dir: 'lent' }; S.debts.push(d); }
+    const en = { id: uid(), kind: 'lend', amount: Math.round(qty * each * 100) / 100, date, time, note: `${qtyFmt(qty)} × ${p.name}${note ? ' · ' + note : ''}`, cash: false, ts: Date.now() };
+    d.entries.push(en); m.debtId = d.id; m.entryId = en.id;
+  }
   if (!sell && each > 0) p.cost = each;   // remember the latest cost
   p.moves.push(m);
   save(); openProd(p); render();
   const left = stockOf(p);
-  toast(sell ? `Sold ${qtyFmt(qty)}. ${qtyFmt(left)} left${isLow(p) ? ' ⚠️' : ''}` : `Restocked. You have ${qtyFmt(left)}`, 2600);
+  toast(credit ? `Sold on credit. ${who} owes you ${fmt(qty * each)}` : sell ? `Sold ${qtyFmt(qty)}. ${qtyFmt(left)} left${isLow(p) ? ' ⚠️' : ''}` : `Restocked. You have ${qtyFmt(left)}`, 2800);
 });
 
 // ---------- accounts: rename / delete ----------
@@ -1656,11 +1899,12 @@ async function deleteAccount(a) {
   if (!a) return;
   if (S.accounts.length <= 1) { toast('You need at least one account'); return; }
   if (accCount(a.id)) return openAcc(a, true);
-  if (!await ask(`Delete ${a.name}?`, `It has no records${a.start ? `, and its ${fmt(a.start)} starting money is removed too` : ''}. This can't be undone.`)) return;
+  if (!await ask(`Delete ${a.name}?`, `It has no records${a.start ? `, and its ${fmt(a.start)} starting money is removed too` : ''}.`)) return;
+  const copy = snap();
   S.accounts = S.accounts.filter(x => x !== a);
   if (S.lastAcc === a.id) S.lastAcc = null;
   S.start = S.start == null ? null : startTotal();
-  save(); closeAcc(); render(); toast(`${a.name} deleted`);
+  save(); closeAcc(); render(); undoToast(`${a.name} deleted`, copy);
 }
 // Moves every record (and the starting money) from one account to another, then deletes it.
 function mergeAccount(a, to) {
@@ -1686,9 +1930,10 @@ $('#abody').addEventListener('click', async e => {
     const to = S.accounts.find(x => x.id === aTo), a = aCur;
     if (!to) { shake($('#aToChips')); toast('Pick where the records go'); return; }
     const n = accCount(a.id);
-    if (!await ask(`Delete ${a.name}?`, `Its ${n} record${n === 1 ? '' : 's'}${a.start ? ` and ${fmt(a.start)} starting money` : ''} move to ${to.name}. This can't be undone.`)) return;
+    if (!await ask(`Delete ${a.name}?`, `Its ${n} record${n === 1 ? '' : 's'}${a.start ? ` and ${fmt(a.start)} starting money` : ''} move to ${to.name}.`)) return;
+    const copy = snap();
     mergeAccount(a, to);
-    save(); closeAcc(); render(); toast(`${a.name} deleted. Records moved to ${to.name}`, 2600);
+    save(); closeAcc(); render(); undoToast(`${a.name} deleted. Records moved to ${to.name}`, copy);
   }
 });
 $('#abody').addEventListener('submit', e => {
@@ -1702,7 +1947,38 @@ $('#abody').addEventListener('submit', e => {
   save(); closeAcc(); render(); toast('Saved');
 });
 
+// ---------- monthly repeats (rent, load, salary…) ----------
+let sRec = null;
+const recDate = (r, m) => { const [y, mo] = m.split('-').map(Number), last = new Date(y, mo, 0).getDate(); return m + '-' + pad2(Math.min(r.day, last)); };
+const recDone = (r, m) => (r.done && r.done[m] && S.tx.some(t => t.id === r.done[m])) || (r.skip && r.skip[m]);
+const recPending = m => S.recurring.filter(r => m >= r.from && !recDone(r, m)).sort((a, b) => a.day - b.day);
+function recCard() {
+  const list = recPending(month);
+  if (!list.length) return '';
+  const cur = month === today().slice(0, 7);
+  return `<section class="card"><h3>🔁 Repeats in ${monthLabel(month)}</h3><div class="list">${list.map(r => {
+    const d = recDate(r, month), n = cur ? daysUntil(d) : null;
+    return `<div class="recrow"><div><div class="tc">${esc(r.cat)} <span class="${r.type === 'in' ? 'pos' : 'neg'}">${r.type === 'in' ? '+' : '−'}${fmt(r.amount)}</span></div>
+      <div class="tn ${n != null && n < 0 ? 'neg' : n != null && n <= 3 ? 'amber' : ''}">${n == null ? '' : (n < 0 ? `${-n} day${n === -1 ? '' : 's'} late` : n === 0 ? 'Today' : `In ${n} day${n === 1 ? '' : 's'}`) + ' · '}${dshort(d)} · ${esc(accName(r.acc))}</div></div>
+      <div class="recbtn"><button type="button" class="chip" data-recskip="${r.id}">Skip</button><button type="button" class="chip on" data-recdo="${r.id}">${r.type === 'in' ? 'Got it' : 'Paid'}</button></div></div>`;
+  }).join('')}</div></section>`;
+}
+// Opens the add sheet filled in, so you can change the amount (e.g. a bigger electric bill) before saving.
+function doRecurring(r) {
+  openSheet(null, recDate(r, month), r.type);
+  sRec = r.id;
+  $('#amt').value = r.amount; $('#catInput').value = r.cat; $('#note').value = r.note || '';
+  sAcc = S.accounts.some(a => a.id === r.acc) ? r.acc : null; sBiz = r.biz || null;
+  drawSheet();
+}
+
 // ---------- main events ----------
+$('#main').addEventListener('input', e => {
+  if (e.target.id === 'histSearch') { histQ = e.target.value; $('#histBody').innerHTML = histBody(); }
+});
+$('#main').addEventListener('change', e => {
+  if (e.target.id === 'histAccSel') { histAcc = e.target.value; $('#histBody').innerHTML = histBody(); }
+});
 $('#prevM').onclick = () => shiftMonth(-1);
 $('#nextM').onclick = () => shiftMonth(1);
 // Tap the month: see its records on the calendar (History tab). Tap again on the calendar for the list.
@@ -1715,6 +1991,20 @@ $('#addBtn').onclick = () => view === 'debts' ? openDebtForm('new') : view === '
 document.querySelectorAll('nav [data-v], #gearBtn').forEach(b => b.onclick = () => { view = b.dataset.v; render(); window.scrollTo(0, 0); });
 
 $('#main').addEventListener('click', e => {
+  const fd = e.target.closest('[data-fold]');
+  if (fd) { S.folds = { ...S.folds, [fd.dataset.fold]: !(S.folds && S.folds[fd.dataset.fold]) }; save(); render(); return; }
+  const rd = e.target.closest('[data-recdo]');
+  if (rd) { doRecurring(S.recurring.find(r => r.id === rd.dataset.recdo)); return; }
+  const rs = e.target.closest('[data-recskip]');
+  if (rs) { const r = S.recurring.find(x => x.id === rs.dataset.recskip); r.skip = { ...r.skip, [month]: true }; save(); render(); toast(`Skipped ${r.cat} for ${monthLabel(month)}`); return; }
+  const rdel = e.target.closest('[data-recdel]');
+  if (rdel) {
+    const r = S.recurring.find(x => x.id === rdel.dataset.recdel);
+    ask(`Stop repeating ${r.cat}?`, "Records you already saved stay. You just won't be reminded anymore.", 'Stop').then(ok => {
+      if (!ok) return; const copy = snap(); S.recurring = S.recurring.filter(x => x !== r); save(); render(); undoToast(`${r.cat} won't repeat`, copy);
+    });
+    return;
+  }
   const pr = e.target.closest('[data-prod]');
   if (pr) { openProd(S.products.find(p => p.id === pr.dataset.prod)); return; }
   const dc = e.target.closest('[data-debt]');
@@ -1782,7 +2072,7 @@ $('#main').addEventListener('click', e => {
     case 'showWelcome': showWelcome(); break;
     case 'setPin': showLock('set1'); break;
     case 'rmPin': if (confirm('Remove the PIN lock?')) { S.pin = null; save(); render(); toast('PIN removed'); } break;
-    case 'exp': shareFile(`money-tracker-backup-${today()}.json`, JSON.stringify({ start: S.start, tx: S.tx, cats: S.cats, debts: S.debts, budgets: S.budgets, goals: S.goals, accounts: S.accounts, transfers: S.transfers, products: S.products }, null, 1), 'application/json'); break;
+    case 'exp': shareFile(`money-tracker-backup-${today()}.json`, JSON.stringify({ start: S.start, tx: S.tx, cats: S.cats, debts: S.debts, budgets: S.budgets, goals: S.goals, accounts: S.accounts, transfers: S.transfers, products: S.products, recurring: S.recurring }, null, 1), 'application/json'); break;
     case 'csv': shareFile(`money-tracker-${today()}.csv`, toCSV(), 'text/csv'); break;
     case 'imp': $('#impFile').click(); break;
     case 'wipe':
@@ -1871,6 +2161,7 @@ $('#main').addEventListener('change', e => {
       S.budgets = Array.isArray(d.budgets) ? d.budgets : [];
       S.goals = Array.isArray(d.goals) ? d.goals : [];
       S.products = Array.isArray(d.products) ? d.products : [];
+      S.recurring = Array.isArray(d.recurring) ? d.recurring : [];
       S.accounts = Array.isArray(d.accounts) ? d.accounts : [];
       S.transfers = Array.isArray(d.transfers) ? d.transfers : [];
       // Reload so older backups get accounts filled in the same way as on first load.
