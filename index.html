@@ -535,7 +535,7 @@ const withDel = (row, kind, id) => view === 'hist' ? `<div class="txrow">${row}<
 function list(arr) {
   return '<div class="list">' + arr.map(t => withDel(`
     <button class="tx" data-id="${t.id}">
-      <div><div class="tc">${esc(t.cat)}</div><div class="tn">${dshort(t.date)}, ${fmtTime(tTime(t))} · ${esc(accName(t.acc))}${t.note ? ' · ' + esc(t.note) : ''}</div></div>
+      <div><div class="tc">${esc(t.cat)}</div><div class="tn">${view === 'hist' ? '' : dshort(t.date) + ', '}${fmtTime(tTime(t))} · ${esc(accName(t.acc))}${t.note ? ' · ' + esc(t.note) : ''}</div></div>
       <div class="${t.type === 'in' ? 'pos' : 'neg'}">${t.type === 'in' ? '+' : '−'}${fmt(t.amount)}</div>
     </button>`, 'tx', t.id)).join('') + '</div>';
 }
@@ -635,7 +635,7 @@ function goalRow(g) {
 function trList(arr) {
   return '<div class="list">' + arr.map(t => withDel(`
     <button class="tx" data-tr="${t.id}">
-      <div><div class="tc">${esc(accName(t.from))} → ${esc(accName(t.to))}</div><div class="tn">${dshort(t.date)}, ${fmtTime(tTime(t))} · Transfer${t.fee ? ' · fee ' + fmt(t.fee) : ''}${t.note ? ' · ' + esc(t.note) : ''}</div></div>
+      <div><div class="tc">${esc(accName(t.from))} → ${esc(accName(t.to))}</div><div class="tn">${view === 'hist' ? '' : dshort(t.date) + ', '}${fmtTime(tTime(t))} · Transfer${t.fee ? ' · fee ' + fmt(t.fee) : ''}${t.note ? ' · ' + esc(t.note) : ''}</div></div>
       <div class="trc">⇄ ${fmt(t.amount)}</div>
     </button>`, 'tr', t.id)).join('') + '</div>';
 }
@@ -658,7 +658,7 @@ function histHTML() {
   const body = Object.keys(groups).length
     ? Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ts]) => {
         const n = sum(ts, 'in') - sum(ts, 'out');
-        return `<section class="card"><h4><span>${dlong(d)}</span>${ts.length ? `<span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}</span>` : ''}</h4>${ts.length ? list(ts) : ''}${tgroups[d] ? trList(tgroups[d]) : ''}</section>`;
+        return `<section class="card"><h4><span>${dlong(d)}</span>${ts.length + (tgroups[d] || []).length > 1 && ts.length ? `<span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}</span>` : ''}</h4>${ts.length ? list(ts) : ''}${tgroups[d] ? trList(tgroups[d]) : ''}</section>`;
       }).join('')
     : '<section class="card"><p class="empty">No records for this month.</p></section>';
   return `${mode}<div class="chips">${chips}</div>${body}`;
