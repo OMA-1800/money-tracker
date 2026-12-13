@@ -65,6 +65,7 @@ function localItems() {
   S.transfers.forEach(x => put('tr_' + x.id, 'tr', x));
   S.debts.forEach(x => put('debt_' + x.id, 'debt', x));
   S.goals.forEach(x => put('goal_' + x.id, 'goal', x));
+  (S.products || []).forEach(x => put('prod_' + x.id, 'prod', x));
   S.accounts.forEach((x, i) => put('acc_' + x.id, 'acc', { ...x, ord: i }));
   S.budgets.forEach(x => put('bud_' + encodeURIComponent(x.cat.toLowerCase()), 'bud', x));
   put('meta', 'meta', { cats: S.cats, start: S.start ?? null });
@@ -72,7 +73,7 @@ function localItems() {
 }
 function applyItems(items) {
   const all = [...items.values()], of = k => all.filter(x => x.k === k).map(x => plain(x.d));
-  S.tx = of('tx'); S.transfers = of('tr'); S.debts = of('debt'); S.goals = of('goal'); S.budgets = of('bud');
+  S.tx = of('tx'); S.transfers = of('tr'); S.debts = of('debt'); S.goals = of('goal'); S.budgets = of('bud'); S.products = of('prod');
   const accs = of('acc').sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0)).map(({ ord, ...a }) => a);
   if (accs.length) S.accounts = accs;
   const meta = items.get('meta');
@@ -193,13 +194,13 @@ async function findBook() {
   return r.empty ? null : { id: r.docs[0].id, code: r.docs[0].data().code };
 }
 
-const hasData = () => S.tx.length || S.debts.length || S.goals.length || S.transfers.length;
+const hasData = () => S.tx.length || S.debts.length || S.goals.length || S.transfers.length || S.products.length;
 // Keep a copy of this phone's data before it is replaced by a shared book's.
 function keepBackup() {
   if (hasData()) localStorage.setItem(BACKUP_KEY, JSON.stringify({ at: new Date().toISOString(), data: S }));
 }
 function clearSynced() {
-  S.tx = []; S.transfers = []; S.debts = []; S.goals = []; S.budgets = [];
+  S.tx = []; S.transfers = []; S.debts = []; S.goals = []; S.budgets = []; S.products = [];
 }
 
 async function afterSignIn() {
@@ -304,7 +305,7 @@ async function act(a, form) {
     if (!b) return;
     if (!confirm(`Add back the records this phone had before syncing (saved ${new Date(b.at).toLocaleDateString()})?\n\nThey are added to the current records${SY.book ? ' and shared with your partner' : ''}. Records already here are kept.`)) return;
     const d = b.data, have = (arr, x) => arr.some(y => y.id === x.id);
-    for (const k of ['tx', 'transfers', 'debts', 'goals']) (d[k] || []).forEach(x => { if (!have(S[k], x)) S[k].push(x); });
+    for (const k of ['tx', 'transfers', 'debts', 'goals', 'products']) (d[k] || []).forEach(x => { if (!have(S[k], x)) S[k].push(x); });
     (d.accounts || []).forEach(x => { if (!have(S.accounts, x)) S.accounts.push(x); });
     localStorage.removeItem(BACKUP_KEY);
     save(); render(); toast('Old records added back');
