@@ -372,7 +372,49 @@ function load() {
   s.debts.forEach(d => d.entries.forEach(e => { if (!e.acc) e.acc = a0; }));
   s.goals.forEach(g => g.entries.forEach(e => { if (!e.acc) e.acc = a0; }));
   fixCats(s.cats);
+  sameCats(s);
   return s;
+}
+// "vape" and "Vape" are the same: use one spelling (the quick pick's, else the most used one).
+function canonMap(s, type) {
+  const counts = {};
+  s.tx.forEach(t => { if (t.type === type && t.cat) { const k = t.cat.toLowerCase(); (counts[k] = counts[k] || {})[t.cat] = (counts[k][t.cat] || 0) + 1; } });
+  const m = {};
+  // Prefer a spelling that starts with a capital ("Vape" over "vape").
+  for (const k in counts) m[k] = capFirst(Object.entries(counts[k]).sort((a, b) => (/^\p{Lu}/u.test(b[0]) - /^\p{Lu}/u.test(a[0])) || b[1] - a[1])[0][0]);
+  (s.cats[type] || []).forEach(c => { m[c.toLowerCase()] = c; });
+  return m;
+}
+function capFirst(c) { return c ? c[0].toUpperCase() + c.slice(1) : c; }
+function sameCats(s) {
+  ['in', 'out'].forEach(type => {
+    const m = canonMap(s, type);
+    s.tx.forEach(t => { if (t.type === type && t.cat && m[t.cat.toLowerCase()] && t.cat !== m[t.cat.toLowerCase()]) t.cat = m[t.cat.toLowerCase()]; });
+  });
+}
+// Where-it-came-from / where-it-went options: your quick picks, then what you use most.
+function catOptions(type, typed) {
+  const f = {};
+  S.tx.forEach(t => {
+    if (t.type !== type || t.trId || !t.cat) return;
+    const k = t.cat.toLowerCase(), e = f[k] = f[k] || { name: t.cat, n: 0, last: 0 };
+    e.n++; e.last = Math.max(e.last, t.ts || 0);
+  });
+  const hist = Object.values(f).sort((a, b) => b.n - a.n || b.last - a.last).map(e => e.name);
+  const seen = new Set(), out = [], add = n => { const k = n.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(n); } };
+  const q = typed.toLowerCase(), all = [...S.cats[type], ...hist];
+  // Nothing typed, or an option picked: show the usual list.
+  if (!q || all.some(n => n.toLowerCase() === q)) {
+    const used = new Set(hist.map(n => n.toLowerCase()));
+    hist.slice(0, 8).forEach(add);
+    S.cats[type].forEach(add);
+    return out.sort((a, b) => (used.has(b.toLowerCase()) ? f[b.toLowerCase()].n : 0) - (used.has(a.toLowerCase()) ? f[a.toLowerCase()].n : 0));
+  }
+  // Typing: what starts with it first, then anything that has it.
+  all.filter(n => n.toLowerCase().startsWith(q)).forEach(add);
+  all.filter(n => n.toLowerCase().split(/\s+/).some(w => w.startsWith(q))).forEach(add);
+  all.filter(n => n.toLowerCase().includes(q)).forEach(add);
+  return out.slice(0, 10);
 }
 // The text box replaces the old "Other" chip, so drop it from the quick picks.
 function fixCats(c) {
@@ -879,15 +921,18 @@ function drawSheet() {
   }
   drawChips();
   // Suggest things typed before (not already quick picks), or lender names in loan mode.
-  const past = sLoan ? myDebts().map(d => d.lender)
-    : [...new Set(S.tx.filter(t => t.type === sType && !S.cats[sType].includes(t.cat)).map(t => t.cat))];
+  // Lender names in loan mode; categories are suggested as chips instead.
+  const past = sLoan ? myDebts().map(d => d.lender) : [];
   $('#pastCats').innerHTML = past.map(c => `<option value="${esc(c)}">`).join('');
 }
 function drawChips() {
   const cur = clean($('#catInput').value).toLowerCase();
   const chip = (name, extra) => `<button type="button" class="chip ${name.toLowerCase() === cur ? 'on' : ''}" data-cat="${esc(name)}">${esc(name)}${extra || ''}</button>`;
   let html;
-  if (!sLoan) html = S.cats[sType].map(c => chip(c)).join('');
+  if (!sLoan) {
+    const opts = catOptions(sType, cur);
+    html = opts.length ? opts.map(c => chip(c)).join('') : '<p class="empty" style="margin:0">New one. It will show up here next time.</p>';
+  }
   else if (sType === 'in') html = myDebts().map(d => chip(d.lender)).join('');
   else html = unpaid().map(d => chip(d.lender, ` <small style="opacity:.75">· ${fmt(owed(d))} left</small>`)).join('')
     || '<p class="empty">You have no unpaid debts.</p>';
@@ -965,7 +1010,7 @@ $('#txForm').addEventListener('submit', e => {
   let cat = clean($('#catInput').value);
   if (!sAcc) { shake($('#accChips')); $('#accChips').scrollIntoView({ block: 'center', behavior: 'smooth' }); toast(sType === 'in' ? 'Pick how you received it' : 'Pick how you paid for it'); return; }
   // Use the quick pick's spelling when it matches ("food" → "Food").
-  if (!sLoan) cat = S.cats[sType].find(c => c.toLowerCase() === cat.toLowerCase()) || cat;
+  if (!sLoan) cat = canonMap(S, sType)[cat.toLowerCase()] || capFirst(cat);
   if (!cat) { shake($('#catInput')); $('#catInput').focus(); toast(sLoan ? 'Type the lender name' : sType === 'in' ? 'Type where it came from' : 'Type what it was for'); return; }
   const d = $('#date').value || today();
   const time = $('#time').value || nowTime();
