@@ -855,6 +855,30 @@ function trList(arr) {
 }
 
 let histQ = '', histAcc = 'all';
+// Debt and savings entries shown in History. Those that moved money count as In or Out, like any record.
+function sideRecs() {
+  const out = [];
+  S.debts.forEach(d => d.entries.forEach(e => {
+    const plus = e.kind === 'borrow' || e.kind === 'collect';
+    out.push({ side: 'debt', ref: d.id, id: e.id, date: e.date, time: e.time, ts: e.ts, amount: e.amount, note: e.note,
+      type: e.cash ? (plus ? 'in' : 'out') : 'none', acc: e.cash ? e.acc : '', cat: `${ENTRY_LBL[e.kind]} ${d.lender}`,
+      icon: plus ? '🤝' : '💸', sub: isLent(d) ? 'Owed to you' : 'Debt' });
+  }));
+  S.goals.forEach(g => g.entries.forEach(e => {
+    const add = e.kind === 'add';
+    out.push({ side: 'goal', ref: g.id, id: e.id, date: e.date, time: e.time, ts: e.ts, amount: e.amount, note: e.note,
+      type: e.cash ? (add ? 'out' : 'in') : 'none', acc: e.cash ? e.acc : '', cat: `${add ? 'Saved to' : 'Took from'} ${g.name}`,
+      icon: '🐷', sub: 'Savings' });
+  }));
+  return out;
+}
+function sideList(arr) {
+  return '<div class="list">' + arr.map(t => `
+    <button class="tx" data-${t.side}="${t.ref}">
+      <div class="txl"><span class="cic" style="--h:${t.side === 'goal' ? 330 : 40}" aria-hidden="true">${t.icon}</span><div class="txm"><div class="tc">${esc(t.cat)}</div><div class="tn">${view === 'hist' ? '' : dshort(t.date) + ', '}${fmtTime(tTime(t))} · ${t.sub}${t.acc ? ' · ' + esc(accName(t.acc)) : ' · not from your balance'}${t.note ? ' · ' + esc(t.note) : ''}</div></div></div>
+      <div class="${t.type === 'in' ? 'pos' : t.type === 'out' ? 'neg' : 'debtamt'}">${t.type === 'in' ? '+' : t.type === 'out' ? '−' : ''}${fmt(t.amount)}</div>
+    </button>`).join('') + '</div>';
+}
 // Does a record match the search words? (category, note, account, amount)
 function matchQ(t, q) {
   const hay = [t.cat, t.note, t.from ? accName(t.from) + ' ' + accName(t.to) + ' transfer' : accName(t.acc), String(t.amount), fmt(t.amount)].join(' ').toLowerCase();
@@ -865,24 +889,29 @@ function histBody() {
   // Searching looks through every month; otherwise only the month shown.
   let m = (q ? S.tx.slice() : txIn(month)).sort(cmp);
   let trs = q ? S.transfers.slice() : S.transfers.filter(t => t.date.startsWith(month));
-  if (histFilter === 'in' || histFilter === 'out') { m = m.filter(t => t.type === histFilter); trs = []; }
-  if (histFilter === 'tr') m = [];
-  if (histAcc !== 'all') { m = m.filter(t => t.acc === histAcc); trs = trs.filter(t => t.from === histAcc || t.to === histAcc); }
-  if (q) { m = m.filter(t => matchQ(t, q)); trs = trs.filter(t => matchQ(t, q)); }
-  trs.sort(cmp);
-  const groups = {}, tgroups = {};
+  let sd = q ? sideRecs() : sideRecs().filter(t => t.date.startsWith(month));
+  if (histFilter === 'in' || histFilter === 'out') { m = m.filter(t => t.type === histFilter); trs = []; sd = sd.filter(t => t.type === histFilter); }
+  if (histFilter === 'tr') { m = []; sd = []; }
+  if (histFilter === 'dg') { m = []; trs = []; }
+  if (histAcc !== 'all') { m = m.filter(t => t.acc === histAcc); trs = trs.filter(t => t.from === histAcc || t.to === histAcc); sd = sd.filter(t => t.acc === histAcc); }
+  if (q) { m = m.filter(t => matchQ(t, q)); trs = trs.filter(t => matchQ(t, q)); sd = sd.filter(t => matchQ(t, q)); }
+  trs.sort(cmp); sd.sort(cmp);
+  const groups = {}, tgroups = {}, sgroups = {};
   m.forEach(t => (groups[t.date] = groups[t.date] || []).push(t));
   trs.forEach(t => { (tgroups[t.date] = tgroups[t.date] || []).push(t); groups[t.date] = groups[t.date] || []; });
-  const summary = q || histAcc !== 'all' ? `<p class="muted" style="margin:0 4px 10px;font-size:13px">${m.length + trs.length} record${m.length + trs.length === 1 ? '' : 's'}${q ? ' in all months' : ''} · In <b class="pos">${fmt(sum(m, 'in'))}</b> · Out <b class="neg">${fmt(sum(m, 'out'))}</b></p>` : '';
+  sd.forEach(t => { (sgroups[t.date] = sgroups[t.date] || []).push(t); groups[t.date] = groups[t.date] || []; });
+  const allM = m.concat(sd), cnt = m.length + trs.length + sd.length;
+  const summary = q || histAcc !== 'all' ? `<p class="muted" style="margin:0 4px 10px;font-size:13px">${cnt} record${cnt === 1 ? '' : 's'}${q ? ' in all months' : ''} · In <b class="pos">${fmt(sum(allM, 'in'))}</b> · Out <b class="neg">${fmt(sum(allM, 'out'))}</b></p>` : '';
   return summary + (Object.keys(groups).length
     ? Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0])).map(([d, ts]) => {
-        const n = sum(ts, 'in') - sum(ts, 'out');
-        return `<section class="card"><h4><span>${q ? dlong(d) + ', ' + d.slice(0, 4) : dlong(d)}</span>${ts.length + (tgroups[d] || []).length > 1 && ts.length ? `<span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}</span>` : ''}</h4>${ts.length ? list(ts) : ''}${tgroups[d] ? trList(tgroups[d]) : ''}</section>`;
+        const sg = sgroups[d] || [], both = ts.concat(sg), n = sum(both, 'in') - sum(both, 'out');
+        const moved = both.filter(t => t.type === 'in' || t.type === 'out').length;
+        return `<section class="card"><h4><span>${q ? dlong(d) + ', ' + d.slice(0, 4) : dlong(d)}</span>${both.length + (tgroups[d] || []).length > 1 && moved ? `<span class="${n < 0 ? 'neg' : 'pos'}">${n < 0 ? '−' : '+'}${fmt(Math.abs(n))}</span>` : ''}</h4>${ts.length ? list(ts) : ''}${sg.length ? sideList(sg) : ''}${tgroups[d] ? trList(tgroups[d]) : ''}</section>`;
       }).join('')
     : `<section class="card">${q ? emptyState('🔍', `Nothing matches "${esc(histQ.trim())}"`, 'Try another word, or check the spelling.') : emptyState('📭', 'No records this month', 'Use the buttons above to see another month, or add one now.', '<button type="button" class="btn primary" data-addfirst>+ Add a record</button>')}</section>`);
 }
 function histHTML() {
-  const chips = [['all', 'All'], ['in', 'Income'], ['out', 'Expenses'], ['tr', 'Transfers']]
+  const chips = [['all', 'All'], ['in', 'Income'], ['out', 'Expenses'], ['tr', 'Transfers'], ['dg', 'Debts & savings']]
     .map(([k, l]) => `<button class="chip ${histFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
   const mode = `<div class="mode">
     <button class="${histMode === 'list' ? 'on' : ''}" data-hmode="list">List</button>
