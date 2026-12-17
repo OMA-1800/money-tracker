@@ -319,7 +319,7 @@ input.in,select.in,.f input{display:block;width:100%;margin-top:6px;background:v
       <button type="button" data-type="out">− Expense</button>
       <button type="button" data-type="tr">⇄ Transfer</button>
     </div>
-    <label class="amt"><span>₱</span><input id="amt" inputmode="decimal" placeholder="0.00"></label>
+    <label class="amt"><span class="cursym">₱</span><input id="amt" inputmode="decimal" placeholder="0.00"></label>
     <div class="chips qamt"><button type="button" class="chip" data-addamt="50">+50</button><button type="button" class="chip" data-addamt="100">+100</button><button type="button" class="chip" data-addamt="500">+500</button><button type="button" class="chip" data-addamt="1000">+1,000</button><button type="button" class="chip" data-addamt="0">Clear</button></div>
     <div id="normalRows">
       <label class="check loan" id="loanWrap"><input type="checkbox" id="isLoan"><span id="loanLbl"></span></label>
@@ -526,7 +526,11 @@ window.afterRemote = () => {
 };
 
 // ---------- helpers ----------
-const fmt = n => '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Currency: only the sign changes. Amounts are never converted.
+const CURS = [['PHP', '₱', 'Philippine peso'], ['USD', '$', 'US dollar'], ['EUR', '€', 'Euro'], ['GBP', '£', 'British pound'], ['JPY', '¥', 'Japanese yen'], ['KRW', '₩', 'Korean won'],
+  ['SGD', 'S$', 'Singapore dollar'], ['HKD', 'HK$', 'Hong Kong dollar'], ['AUD', 'A$', 'Australian dollar'], ['CAD', 'C$', 'Canadian dollar'], ['AED', 'AED ', 'UAE dirham'], ['SAR', 'SAR ', 'Saudi riyal']];
+const curSym = () => (CURS.find(c => c[0] === (S && S.cur)) || CURS[0])[1];
+const fmt = n => curSym() + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const sfmt = n => (n < -0.004 ? '−' : '') + fmt(Math.abs(n));
 const pad2 = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
@@ -540,7 +544,7 @@ const tTime = t => t.time || (t.ts ? (d => pad2(d.getHours()) + ':' + pad2(d.get
 const fmtTime = hm => { let [h, m] = hm.split(':').map(Number); const ap = h < 12 ? 'AM' : 'PM'; h = h % 12 || 12; return h + ':' + pad2(m) + ' ' + ap; };
 const cmp = (a, b) => b.date.localeCompare(a.date) || tTime(b).localeCompare(tTime(a)) || b.ts - a.ts;
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
-const parseAmt = v => Math.round(parseFloat(String(v).replace(/[,₱\s]/g, '')) * 100) / 100;
+const parseAmt = v => Math.round(parseFloat(String(v).replace(/[^\d.\-]/g, '')) * 100) / 100;
 const clean = v => v.trim().replace(/\s+/g, ' ');
 const txIn = m => S.tx.filter(t => t.date.startsWith(m));
 const sum = (arr, type) => arr.filter(t => t.type === type).reduce((a, t) => a + t.amount, 0);
@@ -620,7 +624,7 @@ const accFillChips = input => {
 // Keep amounts typed in the first-time setup when the card is redrawn.
 function keepSetupAmounts() {
   document.querySelectorAll('#startForm [data-start]').forEach(i => {
-    const a = S.accounts.find(x => x.id === i.dataset.start), raw = i.value.replace(/[,₱\s]/g, ''), v = raw ? parseAmt(raw) : 0;
+    const a = S.accounts.find(x => x.id === i.dataset.start), raw = i.value.replace(/[^\d.\-]/g, ''), v = raw ? parseAmt(raw) : 0;
     if (a && v >= 0) a.start = v;
   });
 }
@@ -670,6 +674,7 @@ function shiftMonth(d) {
 
 let lastShown = '', justOpened = null;
 function render() {
+  document.querySelectorAll('.cursym').forEach(x => x.textContent = curSym().trim());
   $('#monthLabel').innerHTML = esc(monthLabel(month)) + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   $('#monthbar').style.display = (view === 'home' || view === 'hist') ? '' : 'none';
   $('#title').textContent = TITLES[view];
@@ -778,7 +783,7 @@ function homeHTML() {
     <div class="lbl">2. How much is in each one right now?</div>
     <p class="muted" style="margin:2px 0 8px">Leave it empty if it's zero. Your balance counts up and down from here.</p>
     <form id="startForm">${S.accounts.map(a => `
-      <label class="accedit" style="grid-template-columns:1fr 1.2fr"><span>${esc(a.name)}</span><input class="in" data-start="${a.id}" inputmode="decimal" placeholder="₱0.00" value="${a.start ? a.start : ''}"></label>`).join('')}
+      <label class="accedit" style="grid-template-columns:1fr 1.2fr"><span>${esc(a.name)}</span><input class="in" data-start="${a.id}" inputmode="decimal" placeholder="${curSym()}0.00" value="${a.start ? a.start : ''}"></label>`).join('')}
       <button class="btn primary">Set starting money</button>
     </form>
   </section>` : '';
@@ -789,7 +794,7 @@ function homeHTML() {
       <span>Add where you keep money</span><span class="tray-ic">${S.accAddClosed ? '+' : '−'}</span>
     </button>
     ${S.accAddClosed ? '' : `<div class="tray-body">
-      <form class="budget" id="homeAccForm"><input class="in" id="homeAccName" maxlength="24" placeholder="Name, e.g. Maya"><input class="in" id="homeAccAmt" inputmode="decimal" placeholder="₱ in it now"><button>Add</button></form>
+      <form class="budget" id="homeAccForm"><input class="in" id="homeAccName" maxlength="24" placeholder="Name, e.g. Maya"><input class="in" id="homeAccAmt" inputmode="decimal" placeholder="${curSym()} in it now"><button>Add</button></form>
       ${accFillChips('homeAccName')}
     </div>`}
     ${S.accounts.length > 1 ? '<button class="btn ghost" id="newTransfer">⇄ Move money between accounts</button>' : ''}</section>`;
@@ -1028,6 +1033,7 @@ function drawThemeBtn() {
   $('#themeBtn').innerHTML = dark ? SUN : MOON;
   $('#themeBtn').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
 }
+function setCur(k) { S.cur = k === 'PHP' ? undefined : k; if (!S.cur) delete S.cur; save(); render(); toast('Money sign: ' + curSym().trim()); }
 function setTheme(pick) { localStorage.setItem('moneytracker.theme', pick); drawThemeBtn(); if (view === 'set') render(); }
 $('#themeBtn').addEventListener('click', () => setTheme(applyTheme() ? 'light' : 'dark'));
 drawThemeBtn();
@@ -1043,6 +1049,11 @@ function setHTML() {
   <section class="card"><h3>Look</h3>
     <div class="chips" style="margin:0">${[['auto', 'Same as my iPhone'], ['light', '☀️ Light'], ['dark', '🌙 Dark']].map(([k, l]) => `<button type="button" class="chip ${th === k ? 'on' : ''}" data-theme-pick="${k}">${l}</button>`).join('')}</div>
     <p class="muted" style="font-size:13px;margin:10px 0 0">You can also tap the sun or moon at the top.</p>
+  </section>
+  <section class="card"><h3>Money sign</h3>
+    <div class="chips">${['PHP', 'USD'].map(k => `<button type="button" class="chip ${(S.cur || 'PHP') === k ? 'on' : ''}" data-cur="${k}">${k === 'PHP' ? '₱ Peso' : '$ Dollar'}</button>`).join('')}</div>
+    <select class="in" id="curSel" aria-label="Other currency">${CURS.map(([k, sy, nm]) => `<option value="${k}" ${(S.cur || 'PHP') === k ? 'selected' : ''}>${sy.trim()} · ${nm}</option>`).join('')}</select>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">This only changes the sign shown. Your amounts stay the same numbers and are not converted.</p>
   </section>
   <section class="card"><h3>Accounts and starting money</h3>
     <p class="muted">Where you keep your money (Cash, GCash, BPI…). Rename them, change how much each had when you started tracking, or add more. Tap × to delete one; if it has records, you choose where they go.</p>
@@ -1067,7 +1078,7 @@ function setHTML() {
   <section class="card"><h3>Monthly budgets <span style="color:var(--mut);font-weight:400">(optional)</span></h3>
     <p class="muted">Set a spending limit for a category. You'll see how much is left each month and get a warning when you're close or over. Skip this if you don't need it.</p>
     ${S.budgets.length ? '<div class="tags">' + S.budgets.map((b, i) => `<span class="tag">${esc(b.cat)}: ${fmt(b.limit)}<button data-delbudget="${i}" aria-label="Remove">×</button></span>`).join('') + '</div>' : ''}
-    <form class="budget" id="budgetForm"><input class="in" id="bCat" list="bCats" placeholder="Category, e.g. Food" maxlength="40"><input class="in" id="bAmt" inputmode="decimal" placeholder="₱ per month"><button>Set</button></form>
+    <form class="budget" id="budgetForm"><input class="in" id="bCat" list="bCats" placeholder="Category, e.g. Food" maxlength="40"><input class="in" id="bAmt" inputmode="decimal" placeholder="${curSym()} per month"><button>Set</button></form>
     <datalist id="bCats">${S.cats.out.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
   </section>
   ${window.syncCard ? window.syncCard() : ''}
@@ -1423,7 +1434,7 @@ function openDebtForm(mode, d, dir) {
     ${mode === 'new' ? `<label class="f">${L ? 'Who owes you?' : 'Lender (who you borrowed from)'}<input id="dLender" maxlength="40" list="lenderList" placeholder="${L ? 'e.g. Jake, Tita Rose, client' : 'e.g. Mama, Mark, GLoan'}"></label>
       <datalist id="lenderList">${names.map(l => `<option value="${esc(l)}">`).join('')}</datalist>` : ''}
     <div class="lbl">${isPay ? (L ? 'Amount they paid back' : 'Amount paid') : (L ? 'How much do they owe you?' : 'Amount borrowed')}</div>
-    <label class="amt"><span>₱</span><input id="dAmt" inputmode="decimal" placeholder="0.00"></label>
+    <label class="amt"><span class="cursym">₱</span><input id="dAmt" inputmode="decimal" placeholder="0.00"></label>
     ${isPay ? `<div class="chips"><button type="button" class="chip" id="payAll">${L ? 'Paid it all' : 'Pay it all'}: ${fmt(left)}</button></div>` : ''}
     <div class="two"><label class="f">Date<input type="date" id="dDate" value="${today()}"></label><label class="f">Time<input type="time" id="dTime" value="${nowTime()}"></label></div>
     <label class="f">Note (optional)<input id="dNote" maxlength="80" placeholder="${isPay ? 'e.g. GCash transfer' : L ? 'e.g. for his phone, unpaid photo shoot' : 'e.g. for tuition, pay by March'}"></label>
@@ -1561,7 +1572,7 @@ function openGoalForm(mode, g) {
     <h3 style="font-size:18px">${mode === 'new' ? 'New savings goal' : 'Edit goal'}</h3>
     <label class="f">What are you saving for?<input id="gName" maxlength="40" placeholder="e.g. New phone, Emergency fund, Japan trip" value="${g ? esc(g.name) : ''}"></label>
     <div class="lbl">Target amount</div>
-    <label class="amt"><span>₱</span><input id="gTarget" inputmode="decimal" placeholder="0.00" value="${g ? g.target : ''}"></label>
+    <label class="amt"><span class="cursym">₱</span><input id="gTarget" inputmode="decimal" placeholder="0.00" value="${g ? g.target : ''}"></label>
     <label class="f">Target date (optional)<input type="date" id="gDeadline" value="${g && g.deadline ? g.deadline : ''}"></label>
     <button class="btn primary" type="submit">Save goal</button>
     ${g ? '<button class="btn ghost" type="button" id="gBack">Back</button>' : ''}
@@ -1576,7 +1587,7 @@ function openGoalMove(kind, g) {
   $('#gbody').innerHTML = `<form autocomplete="off"><div class="grab"></div>
     <h3 style="font-size:18px">${isAdd ? 'Add money to' : 'Take money from'} ${esc(g.name)}</h3>
     <p class="muted">Saved so far: <b class="pos">${fmt(s)}</b>${left > EPS ? ` · ${fmt(left)} to go` : ''}</p>
-    <label class="amt"><span>₱</span><input id="gAmt" inputmode="decimal" placeholder="0.00"></label>
+    <label class="amt"><span class="cursym">₱</span><input id="gAmt" inputmode="decimal" placeholder="0.00"></label>
     ${isAdd && left > EPS ? `<div class="chips"><button type="button" class="chip" id="gFill">Complete it: ${fmt(left)}</button></div>` : ''}
     ${!isAdd ? `<div class="chips"><button type="button" class="chip" id="gAll">Take it all: ${fmt(s)}</button></div>` : ''}
     <div class="two"><label class="f">Date<input type="date" id="gDate" value="${today()}"></label><label class="f">Time<input type="time" id="gTime" value="${nowTime()}"></label></div>
@@ -1801,8 +1812,8 @@ function openProdForm(p, preset) {
     <p class="muted" style="font-size:12px;margin:-6px 0 10px">Separate them with commas. Each one gets its own count.</p>
     <div id="pStartWrap"><label class="f">How many do you have now?<input id="pStart" inputmode="decimal" placeholder="0"></label></div>
     <div id="pVarQty"></div>`}
-    <div class="two"><label class="f">Cost each (optional)<input id="pCost" inputmode="decimal" placeholder="₱ you pay" value="${(p ? p.cost : pr.cost) || ''}"></label>
-      <label class="f">Selling price (optional)<input id="pPrice" inputmode="decimal" placeholder="₱ you sell at" value="${(p ? p.price : pr.price) || ''}"></label></div>
+    <div class="two"><label class="f">Cost each (optional)<input id="pCost" inputmode="decimal" placeholder="${curSym()} you pay" value="${(p ? p.cost : pr.cost) || ''}"></label>
+      <label class="f">Selling price (optional)<input id="pPrice" inputmode="decimal" placeholder="${curSym()} you sell at" value="${(p ? p.price : pr.price) || ''}"></label></div>
     <label class="f">Warn me when this many are left (optional)<input id="pLow" inputmode="decimal" placeholder="e.g. 3" value="${(p ? p.low : pr.low) ?? ''}"></label>
     <button class="btn primary" type="submit">${p ? 'Save' : 'Add product'}</button>
     ${p ? '<button class="btn ghost" type="button" id="pBack">Back</button>' : ''}
@@ -1865,7 +1876,7 @@ function openProdMove(kind, p) {
       <p class="muted">In stock now: <b>${qtyFmt(n)}</b></p>
       <div class="lbl">${sell ? 'How many did you sell?' : 'How many did you get?'}</div>
       <div class="qty"><button type="button" data-q="-1">−</button><input class="in" id="pQty" inputmode="decimal" value="1"><button type="button" data-q="1">+</button></div>
-      <label class="f">${sell ? 'Price each' : 'Cost each'}<input id="pEach" inputmode="decimal" placeholder="₱0.00" value="${each || ''}"></label>
+      <label class="f">${sell ? 'Price each' : 'Cost each'}<input id="pEach" inputmode="decimal" placeholder="${curSym()}0.00" value="${each || ''}"></label>
       <div class="duebox" id="pTotal" style="margin:0 0 12px"></div>
       <div class="two"><label class="f">Date<input type="date" id="pDate" value="${month === today().slice(0, 7) ? today() : month + '-01'}"></label><label class="f">Time<input type="time" id="pTime" value="${nowTime()}"></label></div>
       <label class="f">Note (optional)<input id="pNote" maxlength="80" placeholder="${sell ? 'e.g. sold to Jake' : 'e.g. from supplier'}"></label>
@@ -1952,7 +1963,7 @@ $('#pbody').addEventListener('click', e => {
 });
 $('#pbody').addEventListener('submit', e => {
   e.preventDefault();
-  const num = (sel, opt) => { const raw = ($(sel)?.value || '').replace(/[,₱\s]/g, ''); if (!raw) return opt ? null : 0; const v = parseAmt(raw); return v >= 0 ? v : NaN; };
+  const num = (sel, opt) => { const raw = ($(sel)?.value || '').replace(/[^\d.\-]/g, ''); if (!raw) return opt ? null : 0; const v = parseAmt(raw); return v >= 0 ? v : NaN; };
   if (pMode === 'new' || pMode === 'edit') {
     const name = clean($('#pName').value), group = clean($('#pGroup').value);
     const cost = num('#pCost', true), price = num('#pPrice', true), low = num('#pLow', true), start = pMode === 'new' ? num('#pStart') : 0;
@@ -2097,7 +2108,7 @@ $('#abody').addEventListener('click', async e => {
 });
 $('#abody').addEventListener('submit', e => {
   e.preventDefault();
-  const a = aCur, n = clean($('#aName').value), raw = $('#aStart').value.replace(/[,₱\s]/g, ''), st = raw ? parseAmt(raw) : 0;
+  const a = aCur, n = clean($('#aName').value), raw = $('#aStart').value.replace(/[^\d.\-]/g, ''), st = raw ? parseAmt(raw) : 0;
   if (!n) { shake($('#aName')); $('#aName').focus(); toast('Type the account name'); return; }
   if (S.accounts.some(x => x !== a && x.name.toLowerCase() === n.toLowerCase())) { shake($('#aName')); toast(`You already have ${n}. To join them, delete this one and move its records there.`, 3200); return; }
   if (!(st >= 0)) { shake($('#aStart')); toast('Enter a valid starting amount'); return; }
@@ -2136,6 +2147,7 @@ $('#main').addEventListener('input', e => {
   if (e.target.id === 'histSearch') { histQ = e.target.value; $('#histBody').innerHTML = histBody(); }
 });
 $('#main').addEventListener('change', e => {
+  if (e.target.id === 'curSel') { setCur(e.target.value); return; }
   if (e.target.id === 'histAccSel') { histAcc = e.target.value; $('#histBody').innerHTML = histBody(); }
 });
 $('#prevM').onclick = () => shiftMonth(-1);
@@ -2153,6 +2165,8 @@ $('#main').addEventListener('click', e => {
   const fd = e.target.closest('[data-fold]');
   if (fd) { const k = fd.dataset.fold; S.folds = { ...S.folds, [k]: !isFolded(k) }; justOpened = isFolded(k) ? null : k; save(); render(); return; }
   if (e.target.closest('[data-addfirst]')) { openSheet(); return; }
+  const cu = e.target.closest('[data-cur]');
+  if (cu) { setCur(cu.dataset.cur); return; }
   const tp = e.target.closest('[data-theme-pick]');
   if (tp) { setTheme(tp.dataset.themePick); return; }
   if (e.target.closest('[data-addprodfirst]')) { openProdForm(); return; }
@@ -2235,7 +2249,7 @@ $('#main').addEventListener('click', e => {
     case 'showWelcome': showWelcome(); break;
     case 'setPin': showLock('set1'); break;
     case 'rmPin': if (confirm('Remove the PIN lock?')) { S.pin = null; save(); render(); toast('PIN removed'); } break;
-    case 'exp': shareFile(`money-tracker-backup-${today()}.json`, JSON.stringify({ start: S.start, tx: S.tx, cats: S.cats, debts: S.debts, budgets: S.budgets, goals: S.goals, accounts: S.accounts, transfers: S.transfers, products: S.products, recurring: S.recurring }, null, 1), 'application/json'); break;
+    case 'exp': shareFile(`money-tracker-backup-${today()}.json`, JSON.stringify({ start: S.start, tx: S.tx, cats: S.cats, debts: S.debts, budgets: S.budgets, goals: S.goals, accounts: S.accounts, transfers: S.transfers, products: S.products, recurring: S.recurring, cur: S.cur || null }, null, 1), 'application/json'); break;
     case 'csv': shareFile(`money-tracker-${today()}.csv`, toCSV(), 'text/csv'); break;
     case 'imp': $('#impFile').click(); break;
     case 'wipe':
@@ -2255,7 +2269,7 @@ $('#main').addEventListener('submit', e => {
   if (e.target.id === 'startForm') {
     // First-time setup: how much is in each account (empty = zero).
     for (const inp of e.target.querySelectorAll('[data-start]')) {
-      const raw = inp.value.replace(/[,₱\s]/g, ''), a = raw ? parseAmt(raw) : 0;
+      const raw = inp.value.replace(/[^\d.\-]/g, ''), a = raw ? parseAmt(raw) : 0;
       if (!(a >= 0)) { shake(inp); inp.focus(); toast('Enter a valid amount'); return; }
       S.accounts.find(x => x.id === inp.dataset.start).start = a;
     }
@@ -2266,7 +2280,7 @@ $('#main').addEventListener('submit', e => {
     const names = new Set();
     for (const a of S.accounts) {
       const n = clean(e.target.querySelector(`[data-aname="${a.id}"]`).value);
-      const sInp = e.target.querySelector(`[data-astart="${a.id}"]`), raw = sInp.value.replace(/[,₱\s]/g, ''), st = raw ? parseAmt(raw) : 0;
+      const sInp = e.target.querySelector(`[data-astart="${a.id}"]`), raw = sInp.value.replace(/[^\d.\-]/g, ''), st = raw ? parseAmt(raw) : 0;
       if (!n) { shake(e.target.querySelector(`[data-aname="${a.id}"]`)); toast('Every account needs a name'); return; }
       if (names.has(n.toLowerCase())) { toast(`Two accounts are named ${n}`); return; }
       if (!(st >= 0)) { shake(sInp); toast('Enter a valid starting amount'); return; }
@@ -2274,7 +2288,7 @@ $('#main').addEventListener('submit', e => {
     }
     S.accounts.forEach(a => {
       a.name = clean(e.target.querySelector(`[data-aname="${a.id}"]`).value);
-      const raw = e.target.querySelector(`[data-astart="${a.id}"]`).value.replace(/[,₱\s]/g, '');
+      const raw = e.target.querySelector(`[data-astart="${a.id}"]`).value.replace(/[^\d.\-]/g, '');
       a.start = raw ? parseAmt(raw) : 0;
     });
     S.start = startTotal(); save(); render(); toast('Accounts saved');
@@ -2287,7 +2301,7 @@ $('#main').addEventListener('submit', e => {
     if (S.accounts.some(a => a.name.toLowerCase() === n.toLowerCase())) { shake(nameInp); toast('Already in the list'); return; }
     // On Home you can also say how much is in it now (it becomes its starting money).
     const amtInp = e.target.id === 'homeAccForm' ? $('#homeAccAmt') : null;
-    const raw = amtInp ? amtInp.value.replace(/[,₱\s]/g, '') : '', st = raw ? parseAmt(raw) : 0;
+    const raw = amtInp ? amtInp.value.replace(/[^\d.\-]/g, '') : '', st = raw ? parseAmt(raw) : 0;
     if (!(st >= 0)) { shake(amtInp); toast('Enter a valid amount'); return; }
     keepSetupAmounts();
     S.accounts.push({ id: accId(n), name: n, start: st });
@@ -2325,6 +2339,7 @@ $('#main').addEventListener('change', e => {
       S.goals = Array.isArray(d.goals) ? d.goals : [];
       S.products = Array.isArray(d.products) ? d.products : [];
       S.recurring = Array.isArray(d.recurring) ? d.recurring : [];
+      if (d.cur) S.cur = d.cur; else delete S.cur;
       S.accounts = Array.isArray(d.accounts) ? d.accounts : [];
       S.transfers = Array.isArray(d.transfers) ? d.transfers : [];
       // Reload so older backups get accounts filled in the same way as on first load.
