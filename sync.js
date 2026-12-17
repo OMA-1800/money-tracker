@@ -69,7 +69,7 @@ function localItems() {
   (S.recurring || []).forEach(x => put('rec_' + x.id, 'rec', x));
   S.accounts.forEach((x, i) => put('acc_' + x.id, 'acc', { ...x, ord: i }));
   S.budgets.forEach(x => put('bud_' + encodeURIComponent(x.cat.toLowerCase()), 'bud', x));
-  put('meta', 'meta', { cats: S.cats, start: S.start ?? null, cur: S.cur || null });
+  put('meta', 'meta', { cats: S.cats, start: S.start ?? null, cur: S.cur || null, rates: S.rates || {} });
   return m;
 }
 function applyItems(items) {
@@ -78,7 +78,7 @@ function applyItems(items) {
   const accs = of('acc').sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0)).map(({ ord, ...a }) => a);
   if (accs.length) S.accounts = accs;
   const meta = items.get('meta');
-  if (meta) { S.cats = plain(meta.d.cats); S.start = meta.d.start ?? null; if (meta.d.cur) S.cur = meta.d.cur; else delete S.cur; }
+  if (meta) { S.cats = plain(meta.d.cats); S.start = meta.d.start ?? null; if (meta.d.cur) S.cur = meta.d.cur; else delete S.cur; S.rates = plain(meta.d.rates || {}); }
   localStorage.setItem(KEY, JSON.stringify(S)); // not save(): that would push again
 }
 function saveBase() {

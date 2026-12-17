@@ -149,6 +149,7 @@ nav .add{width:60px;height:60px;border-radius:50%;background:var(--in);color:#06
 .moresum{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #moreBody{margin-bottom:6px}
 .savebar{position:sticky;bottom:0;z-index:2;box-shadow:0 -14px 14px -2px var(--card),0 14px 0 var(--card)}
+.fxn{display:block;font-size:12px;color:var(--mut);font-weight:400}
 .foldh{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;padding:0;margin:0 0 12px;color:var(--tx);font:inherit;text-align:left;cursor:pointer}
 .foldh[aria-expanded=false]{margin:0}
 .foldh h3{margin:0}
@@ -342,6 +343,7 @@ input.in,select.in,.f input{display:block;width:100%;margin-top:6px;background:v
       <div class="chips accchips" id="trFrom"></div>
       <div class="lbl">To</div>
       <div class="chips accchips" id="trTo"></div>
+      <label class="f" id="trGetWrap" hidden><span id="trGetLbl">They get</span><input id="trGet" inputmode="decimal"></label>
       <label class="f">Fee (optional)<input id="trFee" inputmode="decimal" placeholder="e.g. 15 for GCash cash-in"></label>
     </div>
     <button type="button" class="moreopt" id="moreBtn" aria-expanded="false"><span><span class="lbl">More options</span><span class="moresum" id="moreSum"></span></span><span class="tray-ic" id="moreIc">+</span></button>
@@ -526,12 +528,33 @@ window.afterRemote = () => {
 };
 
 // ---------- helpers ----------
-// Currency: only the sign changes. Amounts are never converted.
-const CURS = [['PHP', '₱', 'Philippine peso'], ['USD', '$', 'US dollar'], ['EUR', '€', 'Euro'], ['GBP', '£', 'British pound'], ['JPY', '¥', 'Japanese yen'], ['KRW', '₩', 'Korean won'],
-  ['SGD', 'S$', 'Singapore dollar'], ['HKD', 'HK$', 'Hong Kong dollar'], ['AUD', 'A$', 'Australian dollar'], ['CAD', 'C$', 'Canadian dollar'], ['AED', 'AED ', 'UAE dirham'], ['SAR', 'SAR ', 'Saudi riyal']];
-const curSym = () => (CURS.find(c => c[0] === (S && S.cur)) || CURS[0])[1];
-const fmt = n => curSym() + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const sfmt = n => (n < -0.004 ? '−' : '') + fmt(Math.abs(n));
+// ---------- currencies ----------
+// Every currency in use around the world (ISO 4217). Names and signs come from the phone's own language data.
+const CUR_CODES = 'PHP USD EUR JPY GBP CNY KRW SGD HKD TWD AUD NZD CAD CHF SEK NOK DKK ISK AED SAR QAR KWD BHD OMR JOD ILS TRY EGP MAD TND DZD LYD NGN GHS KES UGX TZS RWF ETB ZAR NAD BWP ZMW MWK MZN AOA XOF XAF CDF SDG SSP SOS DJF ERN GMD GNF LRD SLE SLL MGA MUR SCR KMF CVE STN SZL LSL BIF INR PKR BDT LKR NPR BTN MVR AFN IRR IQD SYP LBP YER THB VND IDR MYR BND KHR LAK MMK MNT KZT UZS KGS TJS TMT AZN GEL AMD RUB UAH BYN MDL RON BGN PLN CZK HUF RSD MKD ALL BAM MXN BRL ARS CLP COP PEN UYU PYG BOB VES GYD SRD TTD JMD BBD BSD BZD BMD KYD XCD AWG ANG HTG DOP CUP GTQ HNL NIO CRC PAB FJD PGK WST TOP VUV SBD XPF FKP GIP SHP MOP KPW'.split(' ');
+const curName = c => { try { return new Intl.DisplayNames(['en'], { type: 'currency' }).of(c); } catch { return c; } };
+const SIGN_FIX = { PHP: '₱', USD: '$', AED: 'AED ', SAR: 'SAR ', QAR: 'QAR ', KWD: 'KWD ', BHD: 'BHD ', OMR: 'OMR ', JOD: 'JOD ' };
+const signCache = {};
+function curSign(c) {
+  if (signCache[c]) return signCache[c];
+  let sg = SIGN_FIX[c];
+  if (!sg) { try { sg = new Intl.NumberFormat('en', { style: 'currency', currency: c, currencyDisplay: 'narrowSymbol' }).formatToParts(1).find(x => x.type === 'currency').value; } catch { sg = c; } }
+  if (/^[A-Z]{3}$/.test(sg)) sg += ' ';
+  return (signCache[c] = sg);
+}
+const mainCur = () => (S && S.cur) || 'PHP';
+const accCur = id => { const a = S.accounts.find(x => x.id === id); return (a && a.cur) || mainCur(); };
+// How much 1 unit of a currency is worth in your main currency (you type it in Settings).
+const rateOf = c => c === mainCur() ? 1 : (S.rates && S.rates[c] > 0 ? S.rates[c] : 1);
+const hasRate = c => c === mainCur() || (S.rates && S.rates[c] > 0);
+const toMain = (n, id) => n * rateOf(accCur(id));
+const fromMain = (n, id) => n / rateOf(accCur(id));
+const amtM = t => t.acc ? toMain(t.amount, t.acc) : t.amount;
+const curSym = c => curSign(c || mainCur());
+const fmt = (n, c) => curSym(c) + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtA = (n, id) => fmt(n, accCur(id));
+const usedCurs = () => [...new Set(S.accounts.map(a => a.cur).filter(c => c && c !== mainCur()))];
+const curOptions = sel => CUR_CODES.map(c => `<option value="${c}" ${c === sel ? 'selected' : ''}>${c} · ${esc(curSign(c).trim())} · ${esc(curName(c))}</option>`).join('');
+const sfmt = (n, c) => (n < -0.004 ? '−' : '') + fmt(Math.abs(n), c);
 const pad2 = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
 const nowTime = () => { const d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
@@ -547,14 +570,14 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString
 const parseAmt = v => Math.round(parseFloat(String(v).replace(/[^\d.\-]/g, '')) * 100) / 100;
 const clean = v => v.trim().replace(/\s+/g, ' ');
 const txIn = m => S.tx.filter(t => t.date.startsWith(m));
-const sum = (arr, type) => arr.filter(t => t.type === type).reduce((a, t) => a + t.amount, 0);
+const sum = (arr, type) => arr.filter(t => t.type === type).reduce((a, t) => a + amtM(t), 0);
 // Group by category ignoring capitalization ("food" and "Food" are the same).
 function byCat(arr, type) {
   const o = {}, name = {};
   arr.filter(t => t.type === type).forEach(t => {
     const k = t.cat.toLowerCase();
     name[k] = name[k] || t.cat;
-    o[k] = (o[k] || 0) + t.amount;
+    o[k] = (o[k] || 0) + amtM(t);
   });
   return Object.entries(o).map(([k, v]) => [name[k], v]).sort((a, b) => b[1] - a[1]);
 }
@@ -604,13 +627,13 @@ function accBal(id) {
   const a = S.accounts.find(x => x.id === id);
   let b = a ? a.start || 0 : 0;
   S.tx.forEach(t => { if (t.acc === id) b += t.type === 'in' ? t.amount : -t.amount; });
-  S.debts.forEach(d => d.entries.forEach(e => { if (e.cash && e.acc === id) b += entryCash(e); }));
-  S.goals.forEach(g => g.entries.forEach(e => { if (e.cash && e.acc === id) b += e.kind === 'add' ? -e.amount : e.amount; }));
-  S.transfers.forEach(t => { if (t.to === id) b += t.amount; if (t.from === id) b -= t.amount; });
+  S.debts.forEach(d => d.entries.forEach(e => { if (e.cash && e.acc === id) b += fromMain(entryCash(e), id); }));
+  S.goals.forEach(g => g.entries.forEach(e => { if (e.cash && e.acc === id) b += fromMain(e.kind === 'add' ? -e.amount : e.amount, id); }));
+  S.transfers.forEach(t => { if (t.to === id) b += t.toAmount ?? t.amount; if (t.from === id) b -= t.amount; });
   return b;
 }
-const cashBal = () => S.accounts.reduce((a, x) => a + accBal(x.id), 0);
-const startTotal = () => S.accounts.reduce((a, x) => a + (x.start || 0), 0);
+const cashBal = () => S.accounts.reduce((a, x) => a + toMain(accBal(x.id), x.id), 0);
+const startTotal = () => S.accounts.reduce((a, x) => a + toMain(x.start || 0, x.id), 0);
 // Common places people in the PH keep money: quick picks when adding accounts.
 const ACC_PICKS = ['Cash', 'GCash', 'Maya', 'BPI', 'BDO', 'Metrobank', 'UnionBank', 'Security Bank', 'Landbank', 'GoTyme', 'SeaBank', 'RCBC'];
 const accByName = n => S.accounts.find(a => a.name.toLowerCase() === n.toLowerCase());
@@ -637,7 +660,7 @@ const accUsed = id => S.tx.some(t => t.acc === id) || S.transfers.some(t => t.fr
 
 // Budgets (optional): a monthly spending limit per expense category.
 const budgetOf = cat => S.budgets.find(b => b.cat.toLowerCase() === cat.toLowerCase());
-const spentOn = (cat, m) => txIn(m).filter(t => t.type === 'out' && t.cat.toLowerCase() === cat.toLowerCase()).reduce((a, t) => a + t.amount, 0);
+const spentOn = (cat, m) => txIn(m).filter(t => t.type === 'out' && t.cat.toLowerCase() === cat.toLowerCase()).reduce((a, t) => a + amtM(t), 0);
 
 // Debt due dates and reminders.
 const daysUntil = d => Math.round((toDate(d) - toDate(today())) / 864e5);
@@ -721,7 +744,7 @@ function list(arr) {
   return '<div class="list">' + arr.map(t => withDel(`
     <button class="tx" data-id="${t.id}">
       <div class="txl">${catIcon(t.cat)}<div class="txm"><div class="tc">${esc(t.cat)}</div><div class="tn">${view === 'hist' ? '' : dshort(t.date) + ', '}${fmtTime(tTime(t))} · ${esc(accName(t.acc))}${t.note ? ' · ' + esc(t.note) : ''}</div></div></div>
-      <div class="${t.type === 'in' ? 'pos' : 'neg'}">${t.type === 'in' ? '+' : '−'}${fmt(t.amount)}</div>
+      <div class="${t.type === 'in' ? 'pos' : 'neg'}">${t.type === 'in' ? '+' : '−'}${fmtA(t.amount, t.acc)}</div>
     </button>`, 'tx', t.id)).join('') + '</div>';
 }
 
@@ -788,7 +811,7 @@ function homeHTML() {
     </form>
   </section>` : '';
   const accCard = `<section class="card"><h3>Where your money is</h3><div class="accs">
-    ${S.accounts.map(a => { const b = accBal(a.id); return `<div class="accrow"><span class="accn">${esc(a.name)}</span><span class="${b < -EPS ? 'neg' : ''}">${sfmt(b)}</span><button type="button" class="txact" data-accedit="${a.id}" aria-label="Edit ${esc(a.name)}">${PEN}</button><button type="button" class="txact txdel" data-delacc="${a.id}" aria-label="Delete ${esc(a.name)}">${TRASH}</button></div>`; }).join('')}
+    ${S.accounts.map(a => { const b = accBal(a.id), fx = accCur(a.id) !== mainCur(); return `<div class="accrow"><span class="accn">${esc(a.name)}${fx ? `<small class="fxn">${accCur(a.id)}${hasRate(accCur(a.id)) ? ' ≈ ' + sfmt(toMain(b, a.id)) : ' · set its rate in Settings'}</small>` : ''}</span><span class="${b < -EPS ? 'neg' : ''}">${sfmt(b, accCur(a.id))}</span><button type="button" class="txact" data-accedit="${a.id}" aria-label="Edit ${esc(a.name)}">${PEN}</button><button type="button" class="txact txdel" data-delacc="${a.id}" aria-label="Delete ${esc(a.name)}">${TRASH}</button></div>`; }).join('')}
     <div class="tot"><span>Total</span><span>${sfmt(cashBal())}</span></div></div>
     <button type="button" class="tray" id="toggleAccAdd" aria-expanded="${!S.accAddClosed}">
       <span>Add where you keep money</span><span class="tray-ic">${S.accAddClosed ? '+' : '−'}</span>
@@ -855,7 +878,7 @@ function trList(arr) {
   return '<div class="list">' + arr.map(t => withDel(`
     <button class="tx" data-tr="${t.id}">
       <div class="txl"><span class="cic" style="--h:215" aria-hidden="true">⇄</span><div class="txm"><div class="tc">${esc(accName(t.from))} → ${esc(accName(t.to))}</div><div class="tn">${view === 'hist' ? '' : dshort(t.date) + ', '}${fmtTime(tTime(t))} · Transfer${t.fee ? ' · fee ' + fmt(t.fee) : ''}${t.note ? ' · ' + esc(t.note) : ''}</div></div></div>
-      <div class="trc">⇄ ${fmt(t.amount)}</div>
+      <div class="trc">⇄ ${fmtA(t.amount, t.from)}${accCur(t.from) !== accCur(t.to) ? ' → ' + fmtA(t.toAmount ?? t.amount, t.to) : ''}</div>
     </button>`, 'tr', t.id)).join('') + '</div>';
 }
 
@@ -886,7 +909,7 @@ function sideList(arr) {
 }
 // Does a record match the search words? (category, note, account, amount)
 function matchQ(t, q) {
-  const hay = [t.cat, t.note, t.from ? accName(t.from) + ' ' + accName(t.to) + ' transfer' : accName(t.acc), String(t.amount), fmt(t.amount)].join(' ').toLowerCase();
+  const hay = [t.cat, t.note, t.from ? accName(t.from) + ' ' + accName(t.to) + ' transfer' : accName(t.acc), String(t.amount), t.acc ? fmtA(t.amount, t.acc) : fmt(t.amount), t.acc ? accCur(t.acc) : ''].join(' ').toLowerCase();
   return q.split(/\s+/).every(w => hay.includes(w));
 }
 function histBody() {
@@ -1033,7 +1056,14 @@ function drawThemeBtn() {
   $('#themeBtn').innerHTML = dark ? SUN : MOON;
   $('#themeBtn').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
 }
-function setCur(k) { S.cur = k === 'PHP' ? undefined : k; if (!S.cur) delete S.cur; save(); render(); toast('Money sign: ' + curSym().trim()); }
+function setCur(k) {
+  // Accounts that were in the old main currency keep it; an account in the new main currency no longer needs a rate.
+  const old = mainCur(); if (k === old) return;
+  S.accounts.forEach(a => { if (!a.cur) a.cur = old; if (a.cur === k) delete a.cur; });
+  if (k === 'PHP') delete S.cur; else S.cur = k;
+  S.rates = {}; if (S.start != null) S.start = startTotal();
+  save(); render(); toast(`Main currency: ${k}` + (usedCurs().length ? '. Type your exchange rates below.' : ''), 2600);
+}
 function setTheme(pick) { localStorage.setItem('moneytracker.theme', pick); drawThemeBtn(); if (view === 'set') render(); }
 $('#themeBtn').addEventListener('click', () => setTheme(applyTheme() ? 'light' : 'dark'));
 drawThemeBtn();
@@ -1050,11 +1080,16 @@ function setHTML() {
     <div class="chips" style="margin:0">${[['auto', 'Same as my iPhone'], ['light', '☀️ Light'], ['dark', '🌙 Dark']].map(([k, l]) => `<button type="button" class="chip ${th === k ? 'on' : ''}" data-theme-pick="${k}">${l}</button>`).join('')}</div>
     <p class="muted" style="font-size:13px;margin:10px 0 0">You can also tap the sun or moon at the top.</p>
   </section>
-  <section class="card"><h3>Money sign</h3>
-    <div class="chips">${['PHP', 'USD'].map(k => `<button type="button" class="chip ${(S.cur || 'PHP') === k ? 'on' : ''}" data-cur="${k}">${k === 'PHP' ? '₱ Peso' : '$ Dollar'}</button>`).join('')}</div>
-    <select class="in" id="curSel" aria-label="Other currency">${CURS.map(([k, sy, nm]) => `<option value="${k}" ${(S.cur || 'PHP') === k ? 'selected' : ''}>${sy.trim()} · ${nm}</option>`).join('')}</select>
-    <p class="muted" style="font-size:13px;margin:10px 0 0">This only changes the sign shown. Your amounts stay the same numbers and are not converted.</p>
+  <section class="card"><h3>Main currency</h3>
+    <div class="chips">${['PHP', 'USD'].map(k => `<button type="button" class="chip ${mainCur() === k ? 'on' : ''}" data-cur="${k}">${k === 'PHP' ? '₱ Peso' : '$ Dollar'}</button>`).join('')}</div>
+    <select class="in" id="curSel" aria-label="Main currency">${curOptions(mainCur())}</select>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">Your totals are shown in this. It only changes the sign; amounts are not converted. An account can have its own currency: tap ✏️ beside it on Home.</p>
   </section>
+  ${usedCurs().length ? `<section class="card"><h3>Exchange rates</h3>
+    <p class="muted" style="font-size:13px">How much 1 of each is worth in ${mainCur()}. Used to add your accounts into one total. Update it whenever you like.</p>
+    <form id="rateForm">${usedCurs().map(c => `<label class="accedit" style="grid-template-columns:1fr 1.3fr"><span>1 ${c} <small class="fxn">${esc(curName(c))}</small></span><input class="in" data-rate="${c}" inputmode="decimal" placeholder="${curSym()}…" value="${S.rates && S.rates[c] ? S.rates[c] : ''}"></label>`).join('')}
+      <button class="btn primary">Save rates</button></form>
+  </section>` : ''}
   <section class="card"><h3>Accounts and starting money</h3>
     <p class="muted">Where you keep your money (Cash, GCash, BPI…). Rename them, change how much each had when you started tracking, or add more. Tap × to delete one; if it has records, you choose where they go.</p>
     <form id="accForm">
@@ -1073,7 +1108,7 @@ function setHTML() {
     + catBlock('out', 'Expense categories', 'New category…') + `
   <section class="card"><h3>Repeats every month</h3>
     <p class="muted">Rent, load, bills, salary… Tick <b>Repeats every month</b> when you add a record, and it shows up on Home each month so you can mark it paid with one tap.</p>
-    ${S.recurring.length ? '<div class="tags">' + S.recurring.map(r => `<span class="tag">${esc(r.cat)}: ${r.type === 'in' ? '+' : '−'}${fmt(r.amount)} · day ${r.day}<button data-recdel="${r.id}" aria-label="Stop repeating">×</button></span>`).join('') + '</div>' : ''}
+    ${S.recurring.length ? '<div class="tags">' + S.recurring.map(r => `<span class="tag">${esc(r.cat)}: ${r.type === 'in' ? '+' : '−'}${fmtA(r.amount, r.acc)} · day ${r.day}<button data-recdel="${r.id}" aria-label="Stop repeating">×</button></span>`).join('') + '</div>' : ''}
   </section>
   <section class="card"><h3>Monthly budgets <span style="color:var(--mut);font-weight:400">(optional)</span></h3>
     <p class="muted">Set a spending limit for a category. You'll see how much is left each month and get a warning when you're close or over. Skip this if you don't need it.</p>
@@ -1131,6 +1166,7 @@ function openSheet(t, onDay, type) {
   $('#catInput').value = t && !isTr ? t.cat : '';
   $('#amt').value = t ? t.amount : '';
   $('#trFee').value = isTr && t && t.fee ? t.fee : '';
+  trGetTyped = !!(isTr && t && t.toAmount != null); $('#trGet').value = trGetTyped ? t.toAmount : '';
   $('#accNew').value = '';
   $('#date').value = t ? t.date : onDay || (month === today().slice(0, 7) ? today() : month + '-01');
   $('#time').value = t ? tTime(t) : nowTime();
@@ -1173,7 +1209,8 @@ function drawSheet() {
   $('#normalRows').hidden = tr; $('#trRows').hidden = !tr;
   $('#repeatWrap').hidden = !!editing || sLoan || !!sRec || tr;
   if (S.accounts.length < 2 && tr) { $('#trFrom').innerHTML = '<p class="empty">Add another account in Settings first.</p>'; $('#trTo').innerHTML = ''; return; }
-  if (tr) { $('#trFrom').innerHTML = accChips(sFrom, 'data-from'); $('#trTo').innerHTML = accChips(sTo, 'data-to'); updateMore(); return; }
+  $('#sheet .cursym').textContent = curSym(tr ? accCur(sFrom) : sAcc && sAcc !== NEW_ACC ? accCur(sAcc) : mainCur()).trim();
+  if (tr) { $('#trFrom').innerHTML = accChips(sFrom, 'data-from'); $('#trTo').innerHTML = accChips(sTo, 'data-to'); drawTrGet(); updateMore(); return; }
   $('#accLbl').textContent = sLoan && sType === 'out' ? 'How did you pay it?' : sType === 'in' ? 'How did you receive it?' : 'How did you pay for it?';
   $('#accChips').innerHTML = accChips(sAcc, 'data-acc')
     + `<button type="button" class="chip ${sAcc === NEW_ACC ? 'on' : ''}" data-acc="${NEW_ACC}">+ Other</button>`;
@@ -1373,11 +1410,11 @@ async function deleteRecord(r) {
   if (!r) return false;
   const copy = snap();
   if (r.from) {
-    if (!await ask('Delete this transfer?', `${accName(r.from)} → ${accName(r.to)}, ${fmt(r.amount)} on ${dshort(r.date)}.` + (r.fee ? ' Its fee record is deleted too.' : ''))) return false;
+    if (!await ask('Delete this transfer?', `${accName(r.from)} → ${accName(r.to)}, ${fmtA(r.amount, r.from)} on ${dshort(r.date)}.` + (r.fee ? ' Its fee record is deleted too.' : ''))) return false;
     S.transfers = S.transfers.filter(t => t !== r);
     S.tx = S.tx.filter(t => t.trId !== r.id);
   } else {
-    if (!await ask(`Delete this ${r.type === 'in' ? 'income' : 'expense'}?`, `${r.cat}, ${fmt(r.amount)} on ${dshort(r.date)}.` + (r.move ? ' The stock count goes back too.' : ''))) return false;
+    if (!await ask(`Delete this ${r.type === 'in' ? 'income' : 'expense'}?`, `${r.cat}, ${fmtA(r.amount, r.acc)} on ${dshort(r.date)}.` + (r.move ? ' The stock count goes back too.' : ''))) return false;
     S.tx = S.tx.filter(t => t !== r);
     const pp = r.prod && S.products.find(x => x.id === r.prod);
     if (pp) pp.moves = pp.moves.filter(m => m.id !== r.move);
@@ -1390,6 +1427,18 @@ async function deleteRecord(r) {
 $('#delTx').addEventListener('click', async () => { const r = editing; if (await deleteRecord(r)) closeSheet(); });
 
 // A transfer moves money between your accounts. It isn't income or expense; an optional fee is saved as an expense.
+// Moving money between accounts in different currencies: how much arrives on the other side.
+let trGetTyped = false;
+function drawTrGet() {
+  const fx = sFrom && sTo && accCur(sFrom) !== accCur(sTo);
+  $('#trGetWrap').hidden = !fx;
+  if (!fx) return;
+  $('#trGetLbl').textContent = `${accName(sTo)} gets (in ${accCur(sTo)})`;
+  const a = parseAmt($('#amt').value);
+  if (!trGetTyped) $('#trGet').value = a > 0 ? Math.round(a * rateOf(accCur(sFrom)) / rateOf(accCur(sTo)) * 100) / 100 : '';
+}
+$('#trGet').addEventListener('input', () => { trGetTyped = !!$('#trGet').value.trim(); });
+$('#amt').addEventListener('input', () => { if (sType === 'tr') drawTrGet(); });
 function saveTransfer(a) {
   if (S.accounts.length < 2) { toast('Add another account in Settings first'); return; }
   if (sFrom === sTo) { toast('Pick two different accounts'); return; }
@@ -1398,7 +1447,12 @@ function saveTransfer(a) {
   const d = $('#date').value || today(), time = $('#time').value || nowTime(), note = $('#note').value.trim();
   let tr = editing;
   const data = { from: sFrom, to: sTo, amount: a, fee, date: d, time, note };
-  if (tr) Object.assign(tr, data);
+  if (accCur(sFrom) !== accCur(sTo)) {
+    const g = parseAmt($('#trGet').value);
+    if (!(g > 0)) { shake($('#trGet')); toast(`Type how much ${accName(sTo)} gets`); return; }
+    data.toAmount = g;
+  }
+  if (tr) { delete tr.toAmount; Object.assign(tr, data); }
   else { tr = { id: uid(), ...data, ts: Date.now() }; S.transfers.push(tr); }
   // Keep the fee as an expense paid from the "from" account.
   let feeTx = S.tx.find(t => t.trId === tr.id);
@@ -1408,7 +1462,7 @@ function saveTransfer(a) {
   } else if (feeTx) S.tx = S.tx.filter(t => t !== feeTx);
   save(); closeSheet();
   month = d.slice(0, 7); render();
-  toast(`Moved ${fmt(a)}: ${accName(sFrom)} → ${accName(sTo)}`, 2400);
+  toast(`Moved ${fmtA(a, sFrom)}: ${accName(sFrom)} → ${accName(sTo)}`, 2400);
 }
 
 // ---------- debts ----------
@@ -1732,8 +1786,8 @@ function bizReport(m) {
     if (!t.date.startsWith(m)) return;
     const g = bizOf(t), r = g && R(g);
     if (!r) return;
-    if (t.type === 'in' && !t.move) r.other += t.amount;
-    if (t.type === 'out') r.costs += t.amount;
+    if (t.type === 'in' && !t.move) r.other += amtM(t);
+    if (t.type === 'out') r.costs += amtM(t);
   });
   return rows.map(r => ({ ...r, income: r.sales + r.other, net: r.sales + r.other - r.costs }));
 }
@@ -2021,7 +2075,7 @@ $('#pbody').addEventListener('submit', e => {
   const m = { id: uid(), kind: sell ? 'out' : 'in', qty, each: each || 0, date, time, note, ts: Date.now() };
   if (sell && p.cost != null) m.cost = p.cost;
   if (money) {
-    const t = { id: uid(), type: sell ? 'in' : 'out', amount: Math.round(qty * each * 100) / 100,
+    const t = { id: uid(), type: sell ? 'in' : 'out', amount: Math.round(fromMain(qty * each, pAcc) * 100) / 100,
       cat: sell ? (p.group || 'Sales') : (p.group ? p.group + ' stock' : 'Stock'),
       note: `${qtyFmt(qty)} × ${p.name}${note ? ' · ' + note : ''}`, acc: pAcc, date, time, prod: p.id, move: m.id, ts: Date.now() };
     S.tx.push(t); m.txId = t.id; S.lastAcc = pAcc;
@@ -2058,8 +2112,9 @@ function openAcc(a, del) {
   : `<form autocomplete="off"><div class="grab"></div>
     <h3 style="font-size:18px">Edit ${esc(a.name)}</h3>
     <label class="f">Name<input id="aName" maxlength="24" value="${esc(a.name)}"></label>
+    <label class="f">Currency<select class="in" id="aCurSel">${curOptions(accCur(a.id))}</select></label>
     <label class="f">Starting money<input id="aStart" inputmode="decimal" value="${(a.start || 0).toFixed(2)}"></label>
-    <p class="muted" style="font-size:13px">Starting money is what it had when you started tracking. Balance now: <b>${sfmt(accBal(a.id))}</b></p>
+    <p class="muted" style="font-size:13px">Starting money is what it had when you started tracking. Balance now: <b>${sfmt(accBal(a.id), accCur(a.id))}</b>. Changing the currency keeps the numbers; it doesn't convert them.</p>
     <button class="btn primary" type="submit">Save</button>
     <button class="btn ghost danger" type="button" id="aDel">Delete this account</button>
   </form>`;
@@ -2078,6 +2133,12 @@ async function deleteAccount(a) {
 }
 // Moves every record (and the starting money) from one account to another, then deletes it.
 function mergeAccount(a, to) {
+  const k = rateOf(accCur(a.id)) / rateOf(accCur(to.id)), cv = n => Math.round(n * k * 100) / 100;
+  if (k !== 1) {
+    S.tx.forEach(t => { if (t.acc === a.id) t.amount = cv(t.amount); });
+    S.transfers.forEach(t => { if (t.from === a.id) t.amount = cv(t.amount); if (t.to === a.id) t.toAmount = cv(t.toAmount ?? t.amount); });
+    a.start = cv(a.start || 0);
+  }
   S.tx.forEach(t => { if (t.acc === a.id) t.acc = to.id; });
   S.debts.forEach(d => d.entries.forEach(e => { if (e.acc === a.id) e.acc = to.id; }));
   S.goals.forEach(g => g.entries.forEach(e => { if (e.acc === a.id) e.acc = to.id; }));
@@ -2113,8 +2174,10 @@ $('#abody').addEventListener('submit', e => {
   if (S.accounts.some(x => x !== a && x.name.toLowerCase() === n.toLowerCase())) { shake($('#aName')); toast(`You already have ${n}. To join them, delete this one and move its records there.`, 3200); return; }
   if (!(st >= 0)) { shake($('#aStart')); toast('Enter a valid starting amount'); return; }
   a.name = n; a.start = st;
+  const c = $('#aCurSel').value; if (c === mainCur()) delete a.cur; else a.cur = c;
   if (S.start != null) S.start = startTotal();
-  save(); closeAcc(); render(); toast('Saved');
+  save(); closeAcc(); render();
+  toast(a.cur && !hasRate(a.cur) ? `Saved. Set the ${a.cur} rate in Settings so it adds up right.` : 'Saved', 2800);
 });
 
 // ---------- monthly repeats (rent, load, salary…) ----------
@@ -2128,7 +2191,7 @@ function recCard() {
   const cur = month === today().slice(0, 7);
   return `<section class="card"><h3>🔁 Repeats in ${monthLabel(month)}</h3><div class="list">${list.map(r => {
     const d = recDate(r, month), n = cur ? daysUntil(d) : null;
-    return `<div class="recrow"><div><div class="tc">${esc(r.cat)} <span class="${r.type === 'in' ? 'pos' : 'neg'}">${r.type === 'in' ? '+' : '−'}${fmt(r.amount)}</span></div>
+    return `<div class="recrow"><div><div class="tc">${esc(r.cat)} <span class="${r.type === 'in' ? 'pos' : 'neg'}">${r.type === 'in' ? '+' : '−'}${fmtA(r.amount, r.acc)}</span></div>
       <div class="tn ${n != null && n < 0 ? 'neg' : n != null && n <= 3 ? 'amber' : ''}">${n == null ? '' : (n < 0 ? `${-n} day${n === -1 ? '' : 's'} late` : n === 0 ? 'Today' : `In ${n} day${n === 1 ? '' : 's'}`) + ' · '}${dshort(d)} · ${esc(accName(r.acc))}</div></div>
       <div class="recbtn"><button type="button" class="chip" data-recskip="${r.id}">Skip</button><button type="button" class="chip on" data-recdo="${r.id}">${r.type === 'in' ? 'Got it' : 'Paid'}</button></div></div>`;
   }).join('')}</div></section>`;
@@ -2145,6 +2208,14 @@ function doRecurring(r) {
 // ---------- main events ----------
 $('#main').addEventListener('input', e => {
   if (e.target.id === 'histSearch') { histQ = e.target.value; $('#histBody').innerHTML = histBody(); }
+});
+$('#main').addEventListener('submit', e => {
+  if (e.target.id !== 'rateForm') return;
+  e.preventDefault();
+  const r = {}; let bad = null;
+  e.target.querySelectorAll('[data-rate]').forEach(i => { const v = parseAmt(i.value); if (i.value.trim() && !(v > 0)) bad = i; else if (v > 0) r[i.dataset.rate] = v; });
+  if (bad) { shake(bad); toast('Rates must be numbers above 0'); return; }
+  S.rates = r; if (S.start != null) S.start = startTotal(); save(); render(); toast('Rates saved');
 });
 $('#main').addEventListener('change', e => {
   if (e.target.id === 'curSel') { setCur(e.target.value); return; }
@@ -2249,7 +2320,7 @@ $('#main').addEventListener('click', e => {
     case 'showWelcome': showWelcome(); break;
     case 'setPin': showLock('set1'); break;
     case 'rmPin': if (confirm('Remove the PIN lock?')) { S.pin = null; save(); render(); toast('PIN removed'); } break;
-    case 'exp': shareFile(`money-tracker-backup-${today()}.json`, JSON.stringify({ start: S.start, tx: S.tx, cats: S.cats, debts: S.debts, budgets: S.budgets, goals: S.goals, accounts: S.accounts, transfers: S.transfers, products: S.products, recurring: S.recurring, cur: S.cur || null }, null, 1), 'application/json'); break;
+    case 'exp': shareFile(`money-tracker-backup-${today()}.json`, JSON.stringify({ start: S.start, tx: S.tx, cats: S.cats, debts: S.debts, budgets: S.budgets, goals: S.goals, accounts: S.accounts, transfers: S.transfers, products: S.products, recurring: S.recurring, cur: S.cur || null, rates: S.rates || {} }, null, 1), 'application/json'); break;
     case 'csv': shareFile(`money-tracker-${today()}.csv`, toCSV(), 'text/csv'); break;
     case 'imp': $('#impFile').click(); break;
     case 'wipe':
@@ -2340,6 +2411,7 @@ $('#main').addEventListener('change', e => {
       S.products = Array.isArray(d.products) ? d.products : [];
       S.recurring = Array.isArray(d.recurring) ? d.recurring : [];
       if (d.cur) S.cur = d.cur; else delete S.cur;
+      S.rates = d.rates && typeof d.rates === 'object' ? d.rates : {};
       S.accounts = Array.isArray(d.accounts) ? d.accounts : [];
       S.transfers = Array.isArray(d.transfers) ? d.transfers : [];
       // Reload so older backups get accounts filled in the same way as on first load.
